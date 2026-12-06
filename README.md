@@ -27,7 +27,7 @@ iLateralPile implements the ultimate lateral resistance method of Broms (1964a, 
 Web app — no build step, no dependencies; works from `file://`:
 
 ```bash
-open web/index.html            # or: python -m http.server --directory web
+open web/iLateralPile.html            # or: python -m http.server --directory web   # http://localhost:8000/iLateralPile.html
 ```
 
 Python reference implementation and CLI:
@@ -61,7 +61,7 @@ AISC 360-22, ACI 318-19, ASCE 7-22, AASHTO LRFD Art. 10.5 / 10.7.2.4, FHWA GEC-9
 
 ```
 src/ilateralpile/   Python reference (broms, beam, sections, loads, design, cli)
-web/                Static web app (index.html, js/core.js + chart.js + app.js)
+web/                Static web app (iLateralPile.html, js/core.js + chart.js + app.js)
 tests/, web/tests/  pytest and node:test suites; tests/fixtures/parity.json
 tools/              Fixture generator
 docs/               Theory, verification, standards

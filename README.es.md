@@ -21,7 +21,7 @@ iLateralPile implementa el método de resistencia lateral última de Broms (1964
 ## Uso
 
 ```bash
-open web/index.html                  # sin compilación ni dependencias
+open web/iLateralPile.html                  # sin compilación ni dependencias
 pip install -e . && pytest -q        # núcleo Python y CLI (ilateralpile example | run)
 node --test web/tests/core.test.js   # núcleo JS y paridad con Python
 ```
