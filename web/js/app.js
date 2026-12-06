@@ -260,7 +260,7 @@
   }
   function svcResp(P, M) {
     var head = state.pile.head;
-    return ILP.serviceResponse({ EI: res.section.EI, L: res.pile.L, e: state.pile.e, b: res.pile.b, kind: res.kind, k: res.kEff, head: head, P: P, Mt: head === 'free' ? (M || 0) : 0 });
+    return ILP.serviceResponse({ EI: res.section.EI, L: res.pile.L, e: state.pile.e, b: res.pile.b, kind: res.kind, k: res.kEff, head: head, P: P, Mt: head === 'free' ? -(M || 0) : 0 });   // engine: positive Mt opposes P; V and M are taken in the same sense (overturning), so Mt = -M
   }
   var resA = null, resU = null;
   function recompute() {
@@ -542,9 +542,10 @@
     plot('ch_sy', prof(t('svcY'), r.y, function (v) { return F('sl', v); }, 'sl'));
     plot('ch_sm', prof(t('svcM'), r.M, function (v) { return F('m', v); }, 'm'));
     plot('ch_sv', prof(t('svcV'), r.V, function (v) { return F('f', v); }, 'f'));
-    var u1 = r.unit.y[0], u2 = r.unitM ? r.unitM.y[0] : 0, Mt = state.pile.head === 'free' ? (state.des.Ma || 0) : 0, Pmax = res.ultimate.Pult * 0.75;
-    var Ps = linspace(0, Pmax, 40), pts = Ps.map(function (P) { return [F('sl', Math.abs(P * u1 + Mt * u2)), F('f', P)]; });
-    var yPa = state.des.Pa ? F('sl', Math.abs(state.des.Pa * u1 + Mt * u2)) : null, xmax = pts[pts.length - 1][0], vl = [];
+    var u1 = r.unit.y[0], u2 = r.unitM ? r.unitM.y[0] : 0, Pmax = res.ultimate.Pult * 0.75;
+    var mr = (state.pile.head === 'free' && state.des.Pa > 0) ? -(state.des.Ma || 0) / state.des.Pa : 0, ys = u1 + mr * u2;   // proportional loading M = P (Ma/Pa); engine sign: Mt = -M
+    var Ps = linspace(0, Pmax, 40), pts = Ps.map(function (P) { return [F('sl', Math.abs(P * ys)), F('f', P)]; });
+    var yPa = state.des.Pa ? F('sl', Math.abs(state.des.Pa * ys)) : null, xmax = pts[pts.length - 1][0], vl = [];
     if (state.des.yAllow) { var ya = F('sl', state.des.yAllow); vl.push({ x: ya, color: C.ink, label: t('allow') + ' ' + fnum(ya, 3), ly: 12 }); xmax = Math.max(xmax, ya * 1.1); }
     plot('ch_ld', { title: t('loadDef'), series: [{ name: t('loadDef'), color: C.free, width: 2.5, pts: pts, unit: U.label('f', ui.sys) }], legend: false, x: { domain: [0, xmax], label: t('xY') + ' (' + U.label('sl', ui.sys) + ')', tipLabel: 'y' },
       y: { domain: [0, F('f', Pmax) * 1.05], label: 'P (' + U.label('f', ui.sys) + ')' }, vlines: vl,
@@ -561,50 +562,26 @@
   function drawReport() {
     var wrap = $('reportBody'); wrap.textContent = '';
     if (!res) { wrap.appendChild(h('p', { class: 'note warn', text: t('err') + (errMsg ? ': ' + errMsg : '') })); return; }
-    wrap.appendChild(h('div', { class: 'rep-head' }, [h('h2', { text: state.meta.name || t('project') }), h('p', { text: [state.meta.by ? t('by') + ': ' + state.meta.by : '', state.meta.date ? t('date') + ': ' + state.meta.date : ''].filter(Boolean).join('   ') })]));
-    wrap.appendChild(h('h3', { text: t('checks') }));
-    var tb = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, [t('check'), t('demand'), t('capacity'), t('ratio'), t('status')].map(function (x) { return h('th', { text: x }); }))])]);
-    var body = h('tbody');
-    res.checks.forEach(function (c) {
-      var uq = { force: 'f', moment: 'm', length: 'sl' }[c.unit];
-      body.appendChild(h('tr', { class: c.ok ? 'ok' : 'ng' }, [h('td', { text: t('c_' + c.id) }), h('td', { class: 'n', text: fmtU(uq, c.demand, 4) }), h('td', { class: 'n', text: fmtU(uq, c.capacity, 4) }), h('td', { class: 'n', text: fnum(c.ratio, 3) }), h('td', { class: 'st', text: (c.ok ? '✔ ' + t('ok') : '✖ ' + t('ng')) })]));
-    });
-    if (!res.checks.length) body.appendChild(h('tr', null, [h('td', { colspan: 5, text: t('noChecks') })]));
-    tb.appendChild(body); wrap.appendChild(h('div', { class: 'tscroll' }, [tb]));
-    var u = res.ultimate, cand = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, ['', t('yPult'), ''].map(function (x) { return h('th', { text: x }); }))])]), cb = h('tbody');
-    ['short', 'intermediate', 'long'].forEach(function (k) {
-      var c = u.candidates[k]; if (!c) return;
-      cb.appendChild(h('tr', { class: k === u.mode ? 'gov' : '' }, [h('td', { text: t(k) }), h('td', { class: 'n', text: fmtU('f', c.P, 4) }), h('td', { text: (k === u.mode ? '◆ ' + t('mode') : (c.valid ? '' : '– n/a')) })]));
-    });
-    cand.appendChild(cb);
-    wrap.appendChild(h('h3', { text: t('mode') })); wrap.appendChild(h('div', { class: 'tscroll' }, [cand]));
-    var ws = res.warnings.slice();
-    if (res.diagrams.truncated) ws.push('trunc');
-    if (ws.length) { wrap.appendChild(h('h3', { text: t('warnings') })); var ul = h('ul', { class: 'warns' }); ws.forEach(function (w) { ul.appendChild(h('li', { text: '⚠ ' + t('w_' + w) })); }); wrap.appendChild(ul); }
-    var d = state.des, lt = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, ['', 'V', 'M', t('eEq')].map(function (x) { return h('th', { text: x }); }))])]), lb = h('tbody');
-    [['ASD / ' + t('service'), d.Pa, d.Ma], ['LRFD', d.Pu, d.Mu]].forEach(function (r) {
-      if (!(r[1] > 0)) return;
-      lb.appendChild(h('tr', null, [h('td', { text: r[0] }), h('td', { class: 'n', text: fmtU('f', r[1], 4) }), h('td', { class: 'n', text: state.pile.head === 'free' ? fmtU('m', r[2], 4) : '–' }), h('td', { class: 'n', text: fmtU('len', eEq(r[1], r[2]), 4) })]));
-    });
-    if (lb.children.length) { lt.appendChild(lb); wrap.appendChild(h('h3', { text: t('loadsH') })); wrap.appendChild(h('div', { class: 'tscroll' }, [lt])); }
-    wrap.appendChild(h('p', { class: 'disclaimer', text: t('disclaimer') }));
-    wrap.appendChild(h('h3', { text: t('standards') }));
-    var ul2 = h('ul', { class: 'refs' }); ['ref1', 'ref2', 'ref3', 'ref4', 'ref5'].forEach(function (k) { ul2.appendChild(h('li', { text: t(k) })); }); wrap.appendChild(ul2);
+    ILPReport.render(wrap, { state: state, res: res, resA: resA, resU: resU, sys: ui.sys, lang: ui.lang, t: t, h: h, cfgs: cfgs, Chart: Chart, verifyRows: verifyRows,
+      ensure: function () { renderTab(true, ['report', 'verify', 'charts']); } });
   }
 
   /* ------------------------------------------------------------------ tab 6: verification */
-  function drawVerify() {
-    var host = $('tab-verify'); host.textContent = '';
-    host.appendChild(h('h2', { text: t('verTitle') })); host.appendChild(h('p', { class: 'note', text: t('verNote') }));
+  function verifyRows() {
     var B = 0.305, E = 0.61, MY = 430, CLAY = { type: 'cohesive', cu: 47.9 }, SAND = { type: 'cohesionless', gamma: 8.64, phi: 34 };
     function U_(soil, head, L) { return ILP.ultimate(soil, { b: B, L: L, e: E, head: head }, MY, MY); }
-    var rows = [
+    return [
       ['Clay, free, L = 2.44 m: Pult (kN)', 59.4, U_(CLAY, 'free', 2.44).Pult], ['Clay, free, L = 2.44 m: Mmax (kN·m)', 77, U_(CLAY, 'free', 2.44).Mmax],
       ['Clay, free, L = 10 m: Pult (kN)', 224, U_(CLAY, 'free', 10).Pult], ['Clay, free: critical length (m)', 5.8, U_(CLAY, 'free', 10).Lcrit],
       ['Clay, fixed, L = 2.6 m: Pult (kN)', 281, U_(CLAY, 'fixed', 2.6).Pult], ['Clay, fixed, L = 10 m: Pult (kN)', 419, U_(CLAY, 'fixed', 10).Pult], ['Clay, fixed: critical length (m)', 7.27, U_(CLAY, 'fixed', 10).Lcrit],
       ['Sand: Kp (φ = 34°)', 3.54, ILP.rankineKp(34)], ['Sand, free, L = 2.44 m: Pult (kN)', 22.2, U_(SAND, 'free', 2.44).Pult], ['Sand, free, L = 2.44 m: f (m)', 1.259, U_(SAND, 'free', 2.44).f], ['Sand, free, L = 2.44 m: Mmax (kN·m)', 32.2, U_(SAND, 'free', 2.44).Mmax],
       ['Sand, free, L = 12 m: Pult (kN)', 153, U_(SAND, 'free', 12).Pult], ['Sand, fixed, L = 3.59 m: Pult (kN)', 180, U_(SAND, 'fixed', 3.59).Pult], ['Sand, fixed, L = 6.25 m: Pult (kN)', 251, U_(SAND, 'fixed', 6.25).Pult], ['Sand, fixed, L = 12 m: Pult (kN)', 251, U_(SAND, 'fixed', 12).Pult]
     ];
+  }
+  function drawVerify() {
+    var host = $('tab-verify'); host.textContent = '';
+    host.appendChild(h('h2', { text: t('verTitle') })); host.appendChild(h('p', { class: 'note', text: t('verNote') }));
+    var rows = verifyRows();
     var tb = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, [t('verItem'), t('verArticle'), t('verProgram'), t('verDiff')].map(function (x) { return h('th', { text: x }); }))])]), bd = h('tbody');
     rows.forEach(function (r) { var d = (r[2] - r[1]) / r[1] * 100; bd.appendChild(h('tr', { class: Math.abs(d) <= 1 ? 'ok' : 'ng' }, [h('td', { text: r[0] }), h('td', { class: 'n', text: fnum(r[1], 4) }), h('td', { class: 'n', text: fnum(r[2], 4) }), h('td', { class: 'n', text: (Math.abs(d) <= 1 ? '✔ ' : '✖ ') + (d >= 0 ? '+' : '') + d.toFixed(2) + ' %' })])); });
     tb.appendChild(bd); host.appendChild(h('div', { class: 'tscroll' }, [tb]));
@@ -632,9 +609,10 @@
     });
   }
   var lastSoil = null;
-  function renderTab(all) {
+  function renderTab(all, skip) {
     TABS.forEach(function (tb) {
       if (!all && tb[0] !== ui.tab) return;
+      if (skip && skip.indexOf(tb[0]) >= 0) return;
       var needBuild = !built[tb[0]] || (tb[0] === 'charts' && lastSoil !== state.soil.type) || (tb[0] === 'diag' && res && !!res.diagrams.truncated !== !!built.truncated);
       if (needBuild) { if (tb[0] === 'charts') { instances = pruneInstances(['ch_a3', 'ch_a4', 'ch_s', 'ch_a8']); lastSoil = state.soil.type; } if (tb[0] === 'diag') { built.truncated = res ? res.diagrams.truncated : false; instances = pruneInstances(['ch_schem', 'ch_dp', 'ch_dv', 'ch_dm']); } tb[2](); built[tb[0]] = true; }
       tb[3]();
@@ -655,11 +633,12 @@
     $('sys').value = ui.sys; $('sys').addEventListener('change', function () { ui.sys = $('sys').value; syncInputs(); recompute(); rerenderLabels(); });
     $('lang').addEventListener('change', function () { ui.lang = $('lang').value; I.set(ui.lang); applyLabels(); rebuildAll(); recompute(); });
     ['name', 'by', 'date'].forEach(function (k) { $('meta_' + k).addEventListener('input', function () { state.meta[k] = $('meta_' + k).value; if (ui.tab === 'report') drawReport(); }); });
-    $('btnPrint').addEventListener('click', function () {
-      document.body.classList.add('print-all'); showTab(); renderTab(true);
-      setTimeout(function () { window.print(); }, 250);
+    var prevTab = null;
+    $('btnPrint').addEventListener('click', function () {            // the printed document is the calculation report
+      prevTab = ui.tab; ui.tab = 'report'; showTab(); renderTab();
+      setTimeout(function () { window.print(); }, 700);
     });
-    window.addEventListener('afterprint', function () { document.body.classList.remove('print-all'); showTab(); renderTab(); });
+    window.addEventListener('afterprint', function () { if (prevTab) { ui.tab = prevTab; prevTab = null; showTab(); renderTab(); } });
     applyLabels(); syncInputs(); buildTabs(); recompute();
     window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') document.activeElement && document.activeElement.blur(); });
   }

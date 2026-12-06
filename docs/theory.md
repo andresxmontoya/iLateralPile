@@ -27,3 +27,9 @@ Euler–Bernoulli beam on Winkler springs solved by finite elements (Hermite cub
 ## Section strength
 * **Steel pipe**: AISC 360-22 Table B4.1b and F8 (compact: Mn = Fy·Z; noncompact/slender per F8-2, F8-3), axial interaction per H1.1.
 * **RC circular shaft**: ACI 318-19 strain compatibility (β1, εcu = 0.003, 0.85f'c block), φ 0.75 (spiral) → 0.90 by net tensile strain; EIeff = factor·Ec·Ig.
+
+## Sign convention of the head moment (service analysis)
+The engine's unit-moment solution has a positive moment opposing the shear P. The app enters the concomitant moment M in the same (overturning) sense as V·e, so the FE head moment is Mt = −M. This keeps the elastic analysis consistent with the equivalent eccentricity e_eq = e + M/V used for capacity (a positive M increases deflection and bending moment).
+
+## Calculation report
+The *Checks & report* tab (and the printed PDF) is a full calculation memo: inputs, load model, section strength (AISC F8/H1 or ACI strain compatibility), every Broms mode with symbolic equation, numeric substitution and result, ASD/LRFD checks, Winkler service response, figures and benchmark verification. Equations are typeset with KaTeX (bundled in `web/vendor/katex`, works offline).

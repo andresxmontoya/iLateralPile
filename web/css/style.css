@@ -91,11 +91,11 @@ h3{font-size:15px;margin:16px 0 6px}
   .top .ctrls,.side,.tabs,.card-h .btn,.card-h label,.foot{display:none!important}
   .top{position:static;border:0;padding:0 0 8px}
   .layout{display:block} .main{padding:0}
-  .panel[hidden]{display:block!important}
+  .panel{display:none!important} #tab-report{display:block!important}
   .card,.kpi{break-inside:avoid;border-color:#ccc}
   .tabs{display:none}
   .grid2{grid-template-columns:1fr 1fr}
-  .kpis{grid-template-columns:repeat(5,1fr)}
+  .kpis{display:none}
 }
 
 .subhdr{margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
@@ -105,3 +105,33 @@ h3{font-size:15px;margin:16px 0 6px}
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.main{min-width:0}.grid2{grid-template-columns:minmax(0,1fr)}}
 .kpi-v{overflow-wrap:anywhere}
 .card-h h3,.lab,.help,.tab{overflow-wrap:anywhere}
+
+/* ---- calculation report ---- */
+#reportBody{max-width:980px;font-size:13.5px;line-height:1.55}
+#reportBody p{margin:6px 0}
+.rep-kicker{font-size:11px;letter-spacing:.1em;color:var(--ink-3);font-weight:600;margin-bottom:4px}
+.rep-head p{color:var(--ink-2);font-size:12.5px;margin-bottom:10px}
+h3.rep-s{font-size:16px;margin:26px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line2);break-after:avoid}
+h4.rep-s2{font-size:13.5px;margin:16px 0 4px;color:var(--ink-2);break-after:avoid}
+.eq{position:relative;margin:6px 0;padding:6px 44px 6px 6px;overflow-x:auto;overflow-y:hidden;break-inside:avoid}
+.eq.sub{margin-left:18px;background:rgba(37,48,58,.035);border-radius:4px}
+.eq-b .katex-display{margin:2px 0}
+.eq-b .katex{font-size:1.08em}
+.eq-n{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:12.5px}
+.rep-t td,.rep-t th{vertical-align:top}
+.rep-t td .katex{font-size:1em}
+#reportBody p.center{text-align:center}
+.fig{margin:14px 0;break-inside:avoid}
+.fig-row{display:grid;gap:12px;align-items:start}
+.fig-row.n1{grid-template-columns:minmax(0,1fr)} .fig-row.n3{grid-template-columns:repeat(3,minmax(0,1fr))} .fig-row.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fig-cell{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:6px}
+.fig-t{font-size:11.5px;font-weight:600;color:var(--ink-2);margin:0 0 2px}
+.fig-box{min-height:120px}
+.fig figcaption{font-size:12px;color:var(--ink-2);margin-top:6px}
+@media (max-width:900px){.fig-row.n3,.fig-row.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.fig-row.n3,.fig-row.n4{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  #reportBody{max-width:none;font-size:10.5px}
+  .eq{overflow:visible} .eq-n{font-size:10px}
+  .fig-row.n3{grid-template-columns:repeat(3,minmax(0,1fr))!important} .fig-row.n4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
