@@ -438,7 +438,7 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     inRows.push([L('Embedded length', 'Longitud embebida'), '$L$', QU('len', res.pile.L)]);
     inRows.push([L('Load height above ground', 'Altura de la carga sobre el terreno'), '$e$', QU('len', st.pile.e)]);
     inRows.push([L('Pile width / diameter', 'Ancho / diámetro del pilote'), '$b$', QU('len', res.pile.b)]);
-    inRows.push([L('Section', 'Sección'), '', tx({ pipe: L('Steel pipe (AISC 360-22)', 'Tubería de acero (AISC 360-22)'), rc: L('RC circular shaft (ACI 318-19)', 'Pila circular de concreto (ACI 318-19)'), custom: L('User-defined', 'Definida por el usuario') }[res.section.kind])]);
+    inRows.push([L('Section', 'Sección'), '', tx({ pipe: L('Steel pipe (AISC 360-22)', 'Tubería de acero (AISC 360-22)'), rc: L('Circular reinforced-concrete pile (ACI 318-19)', 'Pilote circular de concreto reforzado (ACI 318-19)'), custom: L('User-defined', 'Definida por el usuario') }[res.section.kind])]);
     if (st.sec.kind === 'pipe') { inRows.push(['$D,\\ t$', '', QU('sl', st.sec.D) + ',\\ ' + QU('sl', st.sec.t)]); inRows.push(['$F_y$', '', QU('str', st.sec.Fy)]); }
     if (st.sec.kind === 'rc') { inRows.push(['$D$', '', QU('sl', st.sec.Drc)]); inRows.push([L('Cover, spiral', 'Recubrimiento, espiral'), '', QU('sl', st.sec.cover) + ',\\ ' + QU('sl', st.sec.dSpiral)]); inRows.push([L('Longitudinal bars', 'Barras longitudinales'), '', Math.round(st.sec.nBars) + T`\times\ d_b=` + QU('sl', st.sec.dBar)]); inRows.push(["$f'_c,\\ f_y$", '', QU('str', st.sec.fc) + ',\\ ' + QU('str', st.sec.fy)]); }
     if (st.sec.kind !== 'custom') inRows.push([L('Axial load in shaft', 'Carga axial en el fuste'), '$P_r$', QU('f', st.sec.Paxial || 0)]);
