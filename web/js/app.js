@@ -192,8 +192,13 @@
     });
     sel.addEventListener('change', function () {
       if (!sel.value) return;
-      state.stiff.nh = si('k', parseFloat(sel.value)); sel.value = ''; syncInputs(); recompute();
+      state.stiff.nh = si('k', parseFloat(sel.value)); syncInputs(); recompute();
     });
+    terzRow.update = function () {      // show the preset that matches the current nh (blank if the value was typed by hand)
+      var m = '';
+      Array.prototype.forEach.call(sel.options, function (o) { if (o.value && Math.abs(si('k', parseFloat(o.value)) - state.stiff.nh) < 1e-6 * Math.max(state.stiff.nh, 1)) m = o.value; });
+      sel.value = m;
+    };
     var row = h('label', { class: 'field wide', for: 'terz' }, [h('span', { class: 'lab', 'data-k': 'terz' }), h('span', { class: 'ctl' }, [sel])]);
     inputEls.push({ row: row, def: d });
     return row;
@@ -220,7 +225,7 @@
     inputEls.push({ row: box, def: d });
     return box;
   }
-  function updateVesic() { if (vesicRow.update) vesicRow.update(); }
+  function updateVesic() { if (vesicRow.update) vesicRow.update(); if (terzRow.update) terzRow.update(); }
 
   var loadInputs = {};
   function updateLoads() { renderEeq(); }
