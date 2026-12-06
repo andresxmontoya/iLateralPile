@@ -253,7 +253,7 @@
       var trib = 0;
       if (i > 0 && z[i - 1] >= -1e-12) trib += 0.5 * (z[i] - z[i - 1]);
       if (i < N - 1) trib += 0.5 * (z[i + 1] - z[i]);
-      K[2 * i * nd + 2 * i] += kline(z[i]) * trib;
+      K[2 * i * nd + 2 * i] += (o.kNodal ? o.kNodal[i] : kline(z[i])) * trib;
     }
     var free = [];
     for (i = 0; i < nd; i++) if (!(head === 'fixed' && i === 1)) free.push(i);
@@ -277,7 +277,7 @@
         cnt[nd_] += 1;
       });
     }
-    for (i = 0; i < N; i++) { M[i] /= cnt[i]; V[i] /= cnt[i]; p[i] = z[i] >= -1e-12 ? kline(z[i]) * y[i] : 0; }
+    for (i = 0; i < N; i++) { M[i] /= cnt[i]; V[i] /= cnt[i]; p[i] = z[i] >= -1e-12 ? (o.kNodal ? o.kNodal[i] : kline(z[i])) * y[i] : 0; }
     return { z: z, y: y, theta: th, M: M, V: V, p: p, yGround: y[na], yHead: y[0], thetaGround: th[na], iGround: na };
   }
 
@@ -493,7 +493,111 @@
     figA8Fixed: function (mu) { return Math.pow(2 * mu / C_LONG, 2 / 3); }
   };
 
-  return { SQ23: SQ23, C_LONG: C_LONG, KSI: KSI, IN: IN, FT: FT, KIP: KIP, E_STEEL: E_STEEL,
+
+  /* ------------------------------------------------------------------ nonlinear p-y analysis
+     Matlock (1970) soft clay, static and cyclic; sand: ultimate resistance of Reese, Cox & Koop (1974) with the
+     hyperbolic-tangent p-y shape of O'Neill & Murchison (1983) / API RP 2A. SI units (kN, m, kPa).
+     The pile is the same Hermite-cubic beam used for the linear analysis; each soil spring is the secant of its
+     p-y curve at the current deflection and the system is iterated until deflections stop changing. */
+  function nodePositions(Lp, e, nb) {
+    var hh = Lp / nb, na = e > 0 ? Math.max(2, Math.ceil(e / hh)) : 0, z = [], i;
+    for (i = 0; i < na; i++) z.push(-e + e * i / na);
+    for (i = 0; i <= nb; i++) z.push(Lp * i / nb);
+    return { z: z, na: na };
+  }
+  function sandPu(gam, phiDeg, b, z) {
+    var phi = phiDeg * Math.PI / 180, al = phi / 2, be = Math.PI / 4 + phi / 2, K0 = 0.4, Ka = Math.pow(Math.tan(Math.PI / 4 - phi / 2), 2);
+    var tb = Math.tan(be), ta = Math.tan(al), tp = Math.tan(phi), tbp = Math.tan(be - phi);
+    var pst = gam * z * (K0 * z * tp * Math.sin(be) / (tbp * Math.cos(al)) + tb / tbp * (b + z * tb * ta) + K0 * z * tb * (tp * Math.sin(be) - ta) - Ka * b);
+    var psd = Ka * b * gam * z * (Math.pow(tb, 8) - 1) + K0 * b * gam * z * tp * Math.pow(tb, 4);
+    return Math.max(Math.min(pst, psd), 0);
+  }
+  // soil: {type, cu, gamma, phi, eps50, J, cyc, knh (sand initial modulus rate, kN/m3)}
+  function makeCurve(soil, b, z) {
+    var zz = Math.max(z, 0), pu, f, y0;
+    if (soil.type === 'cohesive') {
+      var cu = soil.cu, gam = soil.gamma || 0, J = soil.J == null ? 0.5 : soil.J, e50 = soil.eps50 || 0.01, cyc = !!soil.cyc;
+      pu = Math.min((3 + gam * zz / cu + J * zz / b) * cu * b, 9 * cu * b);
+      var y50 = 2.5 * e50 * b, zr = 6 * b / (gam * b / cu + J);
+      f = function (y) {
+        var a = Math.abs(y), r = a / y50, p;
+        if (!cyc) p = r >= 8 ? pu : 0.5 * pu * Math.cbrt(r);
+        else if (r <= 3) p = 0.5 * pu * Math.cbrt(r);
+        else {
+          var p3 = 0.72 * pu, pz = zz >= zr ? p3 : p3 * zz / zr;
+          p = r >= 15 ? pz : p3 + (pz - p3) * (r - 3) / 12;
+        }
+        return y < 0 ? -p : p;
+      };
+      y0 = 0.01 * y50;              // cap on the initial (infinite) slope of the cube-root curve
+      return { pu: pu, p: f, y50: y50, y0: y0, k: function (y) { var a = Math.max(Math.abs(y), y0); return Math.abs(f(a)) / a; } };
+    }
+    pu = sandPu(soil.gamma, soil.phi, b, zz);
+    var A = soil.cyc ? 0.9 : Math.max(3 - 0.8 * zz / b, 0.9), kz = (soil.knh || 0) * zz;
+    f = function (y) {
+      if (pu <= 0 || kz <= 0) return 0;
+      return A * pu * Math.tanh(kz * y / (A * pu));
+    };
+    return { pu: pu, p: f, y50: null, y0: 1e-9, k: function (y) {
+      if (pu <= 0 || kz <= 0) return 0;
+      var a = Math.abs(y), x = kz * a / (A * pu);
+      return x < 1e-6 ? kz : A * pu * Math.tanh(x) / a;
+    } };
+  }
+  function pySolve(o) {
+    var nb = o.nBelow || 120, np = nodePositions(o.L, o.e, nb), z = np.z, N = z.length, i, it;
+    var curves = z.map(function (zz) { return zz < -1e-12 ? null : makeCurve(o.soil, o.b, zz); });
+    var kn = o.kInit ? Float64Array.from(o.kInit) : new Float64Array(N);
+    if (!o.kInit) for (i = 0; i < N; i++) kn[i] = curves[i] ? curves[i].k(0) : 0;
+    var base = { EI: o.EI, L: o.L, e: o.e, b: o.b, kind: 'constant', k: 1, head: o.head, P: o.P, Mt: o.Mt || 0, nBelow: nb }, sol, prev = null, conv = false;
+    for (it = 0; it < 120; it++) {
+      sol = solvePile(Object.assign({ kNodal: kn }, base));
+      var ymax = 0, dmax = 0;
+      for (i = 0; i < N; i++) { ymax = Math.max(ymax, Math.abs(sol.y[i])); if (prev) dmax = Math.max(dmax, Math.abs(sol.y[i] - prev[i])); }
+      if (prev && dmax <= 1e-6 * ymax + 1e-14) { conv = true; break; }
+      if (ymax > 0.6 * o.b * 4) break;                       // runaway: soil resistance exhausted
+      prev = Float64Array.from(sol.y);
+      for (i = 0; i < N; i++) if (curves[i]) {
+        var kk = curves[i].k(sol.y[i]);
+        kn[i] = (kn[i] > 0 && kk > 0) ? Math.exp(0.5 * Math.log(kn[i]) + 0.5 * Math.log(kk)) : kk;
+      }
+    }
+    var p = new Float64Array(N), pu = new Float64Array(N);
+    for (i = 0; i < N; i++) if (curves[i]) { p[i] = kn[i] * sol.y[i]; pu[i] = curves[i].pu; }
+    var mm = 0, im = np.na, vm = 0, rmax = 0;
+    for (i = np.na; i < N; i++) {
+      if (Math.abs(sol.M[i]) > mm) { mm = Math.abs(sol.M[i]); im = i; }
+      if (pu[i] > 0) rmax = Math.max(rmax, Math.abs(p[i]) / pu[i]);
+    }
+    return { z: z, y: sol.y, theta: sol.theta, M: sol.M, V: sol.V, p: p, pu: pu, kSec: kn, iGround: np.na, yHead: sol.y[0], yGround: sol.y[np.na],
+      Mmax: mm, zMmax: z[im], ratioMax: rmax, converged: conv, iters: it + 1, curves: curves };
+  }
+  // load-deflection response with load increments; stops at structural yield (Mmax >= My) or at non-convergence
+  function pyLoadCurve(o, My, Pmax, steps) {
+    steps = steps || 40;
+    var out = { P: [0], yHead: [0], yGround: [0], Mmax: [0], ratio: [0], Pstruct: null, Pdefl: null, status: 'maxLoad', last: null }, kInit = null, i;
+    for (i = 1; i <= steps; i++) {
+      var P = Pmax * i / steps, mr = o.mr || 0;
+      var r = pySolve(Object.assign({}, o, { P: P, Mt: o.head === 'free' ? -mr * P : 0, kInit: kInit }));
+      if (!r.converged) { out.status = 'noConv'; break; }
+      kInit = r.kSec;
+      var yh = Math.abs(r.yHead);
+      if (out.Pdefl == null && o.yAllow && yh >= o.yAllow) { var yp = out.yHead[out.yHead.length - 1], Pp = out.P[out.P.length - 1]; out.Pdefl = Pp + (P - Pp) * (o.yAllow - yp) / (yh - yp); }
+      out.P.push(P); out.yHead.push(yh); out.yGround.push(Math.abs(r.yGround)); out.Mmax.push(r.Mmax); out.ratio.push(r.ratioMax); out.last = r;
+      if (My && r.Mmax >= My) {
+        var Mp = out.Mmax[out.Mmax.length - 2], Pq = out.P[out.P.length - 2];
+        out.Pstruct = Pq + (P - Pq) * (My - Mp) / (r.Mmax - Mp); out.status = 'yield'; break;
+      }
+    }
+    return out;
+  }
+  function pyCurveSamples(soil, b, z, ymax, n) {
+    var c = makeCurve(soil, b, z), ys = [], ps = [], i;
+    for (i = 0; i <= n; i++) { var y = ymax * i / n; ys.push(y); ps.push(c.p(y)); }
+    return { y: ys, p: ps, pu: c.pu, y50: c.y50 };
+  }
+
+  return { SQ23: SQ23, makeCurve: makeCurve, sandPu: sandPu, pySolve: pySolve, pyLoadCurve: pyLoadCurve, pyCurveSamples: pyCurveSamples, nodePositions: nodePositions, C_LONG: C_LONG, KSI: KSI, IN: IN, FT: FT, KIP: KIP, E_STEEL: E_STEEL,
     rankineKp: rankineKp, cohesiveFree: cohesiveFree, cohesiveFixed: cohesiveFixed,
     cohesionlessFree: cohesionlessFree, cohesionlessFixed: cohesionlessFixed, ultimate: ultimate,
     capacityVsLength: capacityVsLength, freeHeadMomentAtLoad: freeHeadMomentAtLoad, diagrams: diagrams,
