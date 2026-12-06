@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var U = ILPU, I = ILPI, ILP = window.ILP, Chart = ILPChart, t = I.t;
-  var C = { free: '#257de0', cur: '#f47230', fixed: '#6a4ce2', grey: '#b9b3a6', ink: '#5c5c5c' };
+  var C = { free: '#2f78a8', cur: '#a8503a', fixed: '#b8892f', grey: '#bdb5aa', ink: '#4a5b6a', slate: '#3b4b5a' };
 
   /* ------------------------------------------------------------------ state (always SI) */
   function si(q, v) { return U.toSI(q, v, 'US'); }
@@ -458,7 +458,7 @@
     var xv = vs.map(function (v) { return fq(v); }), z = zs.map(function (v) { return F('len', v); });
     var pts = z.map(function (zz, i) { return [xv[i], zz]; }), dom = axisDomain(xv, 0.12), imax = 0;
     xv.forEach(function (v, i) { if (Math.abs(v) > Math.abs(xv[imax])) imax = i; });
-    return { title: title, swap: true, hover: 'y', legend: false, series: [{ name: title, color: C.cur, width: 2.25, area: { axis: 'x', base: 0, opacity: 0.14 }, pts: pts, unit: qname }],
+    return { title: title, swap: true, hover: 'y', legend: false, series: [{ name: title, color: C.slate, width: 2.25, area: { axis: 'x', base: 0, opacity: 0.14 }, pts: pts, unit: qname }],
       x: { domain: dom, label: title + ' (' + qname + ')' }, y: { domain: [0, z[z.length - 1]], reverse: true, label: t('depth') + ' (' + U.label('len', ui.sys) + ')', tipLabel: 'z' },
       vlines: [{ x: 0, color: '#8a8a8a', dash: '0' }], points: [{ x: xv[imax], y: z[imax], color: C.cur, r: 4.5, label: fnum(xv[imax], 3), dy: imax === 0 ? 16 : -8 }], margin: { l: 52, r: 14 }, height: 360 };
   }
@@ -473,13 +473,13 @@
   function schematicCfg() {
     var p = res.pile, u = res.ultimate, d = res.diagrams, b = p.b, L = p.L, e = Math.max(p.e, 0.02 * L), zs = e + 0.12 * L;
     var box = $('ch_schem'), W = Math.max(box.clientWidth || 260, 220), H = 360, ppm = (H - 40) / (L + zs + 0.04 * L), half = (W - 64) / 2 / ppm, bs = Math.max(b / 2, 9 / ppm);
-    var zTop = -e, ctx = [], soilC = '#efe6d3';
+    var zTop = -e, ctx = [], soilC = '#e4d9cd';
     var sh = [];
     sh.push({ type: 'rect', x0: -half, x1: half, y0: 0, y1: L * 1.04, fill: soilC, opacity: 1 });
-    sh.push({ type: 'line', x0: -half, x1: half, y0: 0, y1: 0, color: '#6b5d45', sw: 2 });
-    sh.push({ type: 'rect', x0: -bs, x1: bs, y0: zTop, y1: L, fill: '#8b8f93', opacity: 1, stroke: '#44484b', sw: 1 });
-    if (p.head === 'fixed') sh.push({ type: 'rect', x0: -bs * 2.2, x1: bs * 2.2, y0: zTop - 0.06 * L, y1: zTop, fill: '#5e6266', opacity: 1 });
-    sh.push({ type: 'line', x0: -half + 0.1 * half, x1: -bs * 1.05, y0: zTop, y1: zTop, color: '#2c2c2c', sw: 2.2, arrow: true, layer: 'over' });
+    sh.push({ type: 'line', x0: -half, x1: half, y0: 0, y1: 0, color: '#7a6f62', sw: 2 });
+    sh.push({ type: 'rect', x0: -bs, x1: bs, y0: zTop, y1: L, fill: '#9aa8b5', opacity: 1, stroke: '#3b4b5a', sw: 1 });
+    if (p.head === 'fixed') sh.push({ type: 'rect', x0: -bs * 2.2, x1: bs * 2.2, y0: zTop - 0.06 * L, y1: zTop, fill: '#4a5b6a', opacity: 1 });
+    sh.push({ type: 'line', x0: -half + 0.1 * half, x1: -bs * 1.05, y0: zTop, y1: zTop, color: '#25303a', sw: 2.2, arrow: true, layer: 'over' });
     sh.push({ type: 'text', x: -half + 0.1 * half, y: zTop, dy: -8, text: 'Pult = ' + fnum(F('f', u.Pult), 3) + ' ' + U.label('f', ui.sys), anchor: 'start', bold: true });
     var fz = u.soil === 'cohesive' ? 1.5 * b + u.f : u.f;
     if (u.mode === 'short' && isFinite(fz) && fz < L) {
