@@ -26,6 +26,7 @@ Keep the whole `web` folder together (the `vendor` folder holds the equation fon
 | Capacity vs length | Free vs fixed, per-mode curves, required Pa·FS and Pu/φR lines, sensitivity sweeps (e, My, soil strength) |
 | Ultimate diagrams | Pile elevation, soil reaction p, shear V and moment M at Pult |
 | Service response | Beam on elastic foundation (finite elements): y, M, V profiles and head load–deflection, with limit at Pult/2 |
+| Optional service / p–y section | Broms needs only cu (clay) or γ', φ (sand). kh/nh and the p–y parameters live in an optional section that can be switched off; every value has an "i" icon with reference ranges |
 | Nonlinear p–y | Matlock (soft clay, static/cyclic) and Reese/API (sand) curves; secant-spring iteration; load–deflection to structural yield; side-by-side with the linear springs and with Broms; secant kh/nh actually delivered vs entered |
 | Sections | Steel pipe (AISC 360-22 F8, H1), circular RC (ACI 318-19 P–M, φ), or user My/EI |
 | Loads | Only the governing result of the structural analysis: maximum shear V with its concomitant head moment M (service/ASD and factored/LRFD); M enters as equivalent eccentricity e + M/V |

@@ -15,7 +15,7 @@
         sec: { kind: 'custom', b: 0.305, My: 430, EI: 35000, D: 0.305, t: 0.019, Fy: 276000, Paxial: 0,
           Drc: 0.9144, cover: 0.0762, dSpiral: 0.0127, nBars: 12, dBar: 0.0254, fc: 27579, fy: 413685, EIf: 0.5 },
         des: { Pa: 20, Ma: 6, Pu: 30, Mu: 9, FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: 0.0127 },
-        loads: { D: 0, L: 0, S: 0, W: 0, E: 0 }
+        loads: { D: 0, L: 0, S: 0, W: 0, E: 0 }, opt: { py: 'on' }
       };
     },
     pipeSand: function () {
@@ -26,7 +26,7 @@
         sec: { kind: 'pipe', b: si('sl', 16), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 20),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
         des: { Pa: si('f', 12), Ma: si('m', 6), Pu: si('f', 18), Mu: si('m', 9), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 1) },
-        loads: { D: 0, L: 0, S: 0, W: si('f', 15), E: 0 }
+        loads: { D: 0, L: 0, S: 0, W: si('f', 15), E: 0 }, opt: { py: 'on' }
       };
     },
     rcClay: function () {
@@ -37,7 +37,7 @@
         sec: { kind: 'rc', b: si('sl', 36), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 150),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
         des: { Pa: si('f', 30), Ma: si('m', 20), Pu: si('f', 42), Mu: si('m', 28), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 0.75) },
-        loads: { D: 0, L: 0, S: 0, W: si('f', 30), E: 0 }
+        loads: { D: 0, L: 0, S: 0, W: si('f', 30), E: 0 }, opt: { py: 'on' }
       };
     }
   };
@@ -64,22 +64,15 @@
   /* ------------------------------------------------------------------ input definitions */
   var isClay = function () { return state.soil.type === 'cohesive'; };
   var secIs = function (k) { return function () { return state.sec.kind === k; }; };
+  var pyOn = function () { return !state.opt || state.opt.py !== 'off'; };
+  var pyClay = function () { return pyOn() && isClay(); };
+  var pySand = function () { return pyOn() && !isClay(); };
   var FIELDS = [
     { sec: 'soil', items: [
       { type: 'select', p: 'soil.type', lab: 'soilType', opts: [['cohesive', 'cohesive'], ['cohesionless', 'cohesionless']] },
-      { p: 'soil.cu', q: 'cu', lab: 'cu', show: isClay, min: 1 },
-      { p: 'stiff.kh', q: 'k', lab: 'kh', show: isClay, min: 0 },
-      { p: 'soil.gamma', q: 'gam', lab: 'gamma', min: 0.1 },
-      { p: 'soil.phi', q: 'deg', lab: 'phi', show: function () { return !isClay(); }, min: 20, max: 50, step: 0.5 },
-      { p: 'stiff.nh', q: 'k', lab: 'nh', show: function () { return !isClay(); }, min: 0 },
-      { type: 'terz', show: function () { return !isClay(); } },
-      { p: 'stiff.red', q: 'none', lab: 'red', min: 0.05, max: 1.5, step: 0.05, help: 'redHelp' },
-      { type: 'vesic', show: isClay },
-      { type: 'hdr', lab: 'pyH' },
-      { p: 'soil.eps50', q: 'none', lab: 'eps50', show: isClay, min: 0.002, max: 0.05, step: 0.001 },
-      { p: 'soil.J', q: 'none', lab: 'Jfac', show: isClay, min: 0.25, max: 0.5, step: 0.05 },
-      { p: 'soil.kpy', q: 'k', lab: 'kpy', show: function () { return !isClay(); }, min: 0 },
-      { type: 'select', p: 'soil.cyc', lab: 'pyLoadType', opts: [['static', 'pyStatic'], ['cyclic', 'pyCyclic']] }
+      { p: 'soil.cu', q: 'cu', lab: 'cu', show: isClay, min: 1, ref: 1 },
+      { p: 'soil.gamma', q: 'gam', lab: 'gamma', show: function () { return !isClay(); }, min: 0.1, ref: 1 },
+      { p: 'soil.phi', q: 'deg', lab: 'phi', show: function () { return !isClay(); }, min: 20, max: 50, step: 0.5, ref: 1 }
     ] },
     { sec: 'pile', items: [
       { type: 'select', p: 'pile.head', lab: 'head', opts: [['free', 'free'], ['fixed', 'fixed']] },
@@ -117,17 +110,42 @@
       { p: 'des.phiR', q: 'none', lab: 'phiR', min: 0.1, max: 1, step: 0.05 },
       { p: 'des.phiB', q: 'none', lab: 'phiB', min: 0.1, max: 1, step: 0.05, show: function () { return state.sec.kind !== 'rc'; } },
       { p: 'des.Omega', q: 'none', lab: 'Omega', min: 1, step: 0.01 },
-      { p: 'des.yAllow', q: 'sl', lab: 'yAllow', min: 0 }
+      { p: 'des.yAllow', q: 'sl', lab: 'yAllow', min: 0, show: pyOn, ref: 1 }
+    ] },
+    { sec: 'optSec', items: [
+      { type: 'select', p: 'opt.py', lab: 'optPy', opts: [['on', 'optOn'], ['off', 'optOff']] },
+      { type: 'note', lab: 'optNote', show: pyOn },
+      { p: 'soil.gamma', q: 'gam', lab: 'gamma', show: pyClay, min: 0.1, ref: 1 },
+      { p: 'stiff.kh', q: 'k', lab: 'kh', show: pyClay, min: 0, ref: 1 },
+      { p: 'stiff.nh', q: 'k', lab: 'nh', show: pySand, min: 0, ref: 1 },
+      { type: 'terz', show: pySand },
+      { p: 'stiff.red', q: 'none', lab: 'red', min: 0.05, max: 1.5, step: 0.05, help: 'redHelp', show: pyOn, ref: 1 },
+      { type: 'vesic', show: pyClay },
+      { type: 'hdr', lab: 'pyH', show: pyOn },
+      { p: 'soil.eps50', q: 'none', lab: 'eps50', show: pyClay, min: 0.002, max: 0.05, step: 0.001, ref: 1 },
+      { p: 'soil.J', q: 'none', lab: 'Jfac', show: pyClay, min: 0.25, max: 0.5, step: 0.05, ref: 1 },
+      { p: 'soil.kpy', q: 'k', lab: 'kpy', show: pySand, min: 0, ref: 1 },
+      { type: 'select', p: 'soil.cyc', lab: 'pyLoadType', opts: [['static', 'pyStatic'], ['cyclic', 'pyCyclic']], show: pyOn }
     ] }
   ];
   var inputEls = [];   // {el, def}
 
+  function infoBtn(key) {
+    var b = h('button', { type: 'button', class: 'info', 'aria-expanded': 'false', 'aria-label': 'ref', text: 'i' });
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      var box = b.closest('.field, .helper-f').querySelector('.refbox'), open = box.hidden;
+      box.hidden = !open; b.setAttribute('aria-expanded', open);
+    });
+    return b;
+  }
   function mkNumber(def) {
     var id = 'in_' + def.p.replace('.', '_') + (def.lab === 'D' ? '_' + def.p : '');
     var inp = h('input', { type: 'number', id: id, inputmode: 'decimal', step: def.step || 'any', class: 'num' });
     if (def.min != null) inp.min = def.min; if (def.max != null) inp.max = def.max;
     var unit = h('span', { class: 'unit' });
-    var row = h('label', { class: 'field', for: id }, [h('span', { class: 'lab', 'data-k': def.lab }), h('span', { class: 'ctl' }, [inp, unit])]);
+    var row = h('label', { class: 'field', for: id }, [h('span', { class: 'lab' }, [h('span', { 'data-k': def.lab }), def.ref ? infoBtn() : null]), h('span', { class: 'ctl' }, [inp, unit])]);
+    if (def.ref) row.appendChild(h('small', { class: 'refbox', hidden: '', 'data-k': 'ref_' + def.lab }));
     if (def.help) row.appendChild(h('small', { 'data-k': def.help, class: 'help' }));
     inp.addEventListener('input', function () {
       var v = parseFloat(inp.value);
@@ -142,7 +160,7 @@
     var sel = h('select', { id: 'sel_' + def.p.replace('.', '_') });
     def.opts.forEach(function (o) { sel.appendChild(h('option', { value: o[0], 'data-k': o[1] })); });
     var row = h('label', { class: 'field wide', for: sel.id }, [h('span', { class: 'lab', 'data-k': def.lab }), h('span', { class: 'ctl' }, [sel])]);
-    sel.addEventListener('change', function () { setp(def.p, sel.value); syncVisibility(); recompute(); });
+    sel.addEventListener('change', function () { setp(def.p, sel.value); syncVisibility(); if (def.p === 'opt.py') { showTab(); } recompute(); });
     inputEls.push({ row: row, sel: sel, def: def });
     return row;
   }
@@ -157,6 +175,7 @@
         else if (d.type === 'terz') row = terzRow(d);
         else if (d.type === 'vesic') row = vesicRow(d);
         else if (d.type === 'secinfo') { row = h('div', { class: 'secinfo', id: 'secinfo' }); inputEls.push({ row: row, def: d }); }
+        else if (d.type === 'note') { row = h('p', { class: 'help', 'data-k': d.lab }); inputEls.push({ row: row, def: d }); }
         else if (d.type === 'hdr') { row = h('div', { class: 'subhdr', 'data-k': d.lab }); inputEls.push({ row: row, def: d }); }
         else if (d.type === 'eeq') { row = h('div', { class: 'secinfo', id: 'eeqinfo' }); inputEls.push({ row: row, def: d }); }
         else row = mkNumber(d);
@@ -191,8 +210,8 @@
     var out = h('output', { id: 'ves_out' }), btn = h('button', { type: 'button', class: 'btn sm', 'data-k': 'apply' });
     var unitEs = h('span', { class: 'unit' });
     var box = h('div', { class: 'helper' }, [h('div', { class: 'helper-h', 'data-k': 'vesic' }),
-      h('label', { class: 'field' }, [h('span', { class: 'lab', 'data-k': 'Es' }), h('span', { class: 'ctl' }, [es, unitEs])]),
-      h('label', { class: 'field' }, [h('span', { class: 'lab', 'data-k': 'nu' }), h('span', { class: 'ctl' }, [nu])]),
+      h('label', { class: 'field' }, [h('span', { class: 'lab' }, [h('span', { 'data-k': 'Es' }), infoBtn()]), h('span', { class: 'ctl' }, [es, unitEs]), h('small', { class: 'refbox', hidden: '', 'data-k': 'ref_Es' })]),
+      h('label', { class: 'field' }, [h('span', { class: 'lab' }, [h('span', { 'data-k': 'nu' }), infoBtn()]), h('span', { class: 'ctl' }, [nu]), h('small', { class: 'refbox', hidden: '', 'data-k': 'ref_nu' })]),
       h('div', { class: 'helper-r' }, ['kh ≈ ', out, ' ', btn])]);
     es.addEventListener('input', function () { var v = parseFloat(es.value); if (isFinite(v) && v > 0) { vesicState.Es = U.toSI('str', v, ui.sys); updateVesic(); } });
     nu.addEventListener('input', function () { var v = parseFloat(nu.value); if (isFinite(v) && v >= 0 && v < 0.5) { vesicState.nu = v; updateVesic(); } });
@@ -221,7 +240,7 @@
     });
     for (var k in loadInputs) { loadInputs[k].inp.value = fnum(F('f', state.loads[k]), 5); loadInputs[k].unit.textContent = U.label('f', ui.sys); }
     $('meta_name').value = state.meta.name; $('meta_by').value = state.meta.by; $('meta_date').value = state.meta.date;
-    updateVesic(); updateLoads(); syncVisibility();
+    updateVesic(); updateLoads(); syncVisibility(); if (window.__tabsBuilt) showTab();
   }
   function syncVisibility() {
     inputEls.forEach(function (x) { x.row.hidden = x.def.show ? !x.def.show() : false; });
@@ -244,10 +263,10 @@
     if (s.sec.kind === 'pipe') sec = { kind: 'pipe', D: s.sec.D, t: s.sec.t, Fy: s.sec.Fy, Paxial: s.sec.Paxial };
     else if (s.sec.kind === 'rc') sec = { kind: 'rc', D: s.sec.Drc, cover: s.sec.cover, dSpiral: s.sec.dSpiral, nBars: Math.round(s.sec.nBars), dBar: s.sec.dBar, fc: s.sec.fc, fy: s.sec.fy, Paxial: s.sec.Paxial, spiral: true, EIfactor: s.sec.EIf };
     else sec = { kind: 'custom', My: s.sec.My, MyNeg: s.sec.My, EI: s.sec.EI };
-    var des = { Pa: s.des.Pa, Pu: s.des.Pu, FS: s.des.FS, phiR: s.des.phiR, OmegaB: s.des.Omega, yAllow: s.des.yAllow };
+    var des = { Pa: s.des.Pa, Pu: s.des.Pu, FS: s.des.FS, phiR: s.des.phiR, OmegaB: s.des.Omega, yAllow: pyOn() ? s.des.yAllow : 0 };
     if (s.sec.kind !== 'rc') des.phiB = s.des.phiB;
     return { soil: soil, pile: { b: s.sec.b, L: s.pile.L, e: s.pile.e, head: s.pile.head, Mt: s.pile.Mt }, section: sec, design: des,
-      stiffness: { kh: s.stiff.kh, nh: s.stiff.nh, reduction: s.stiff.red } };
+      stiffness: pyOn() ? { kh: s.stiff.kh, nh: s.stiff.nh, reduction: s.stiff.red } : { kh: 0, nh: 0, reduction: 1 } };
   }
 
   /* Load cases. The engineer enters the governing shear V and its concomitant moment M at the pile head.
@@ -275,7 +294,7 @@
       res = state.des.Pu > 0 ? resU : resA;
       var checks = resA.checks.concat(resU.checks), ws = resA.warnings.concat(resU.warnings).filter(function (w, i, a) { return a.indexOf(w) === i; });
       res.service = null; pyCache = null;
-      if (state.des.Pa > 0 && res.kEff && res.section.EI) {
+      if (pyOn() && state.des.Pa > 0 && res.kEff && res.section.EI) {
         var r = svcResp(state.des.Pa, state.des.Ma), yh = Math.abs(r.yHead);
         res.service = { P: state.des.Pa, r: r, yGround: r.yGround, yHead: r.yHead };
         if (state.des.yAllow) { var rt = yh / state.des.yAllow; checks.splice(2, 0, { id: 'defl', demand: yh, capacity: state.des.yAllow, unit: 'length', ratio: rt, ok: rt <= 1 + 1e-9 }); }
@@ -296,7 +315,7 @@
     var uA = (des.Pa > 0 ? resA : res).ultimate;
     card(t('kPa'), fmtU('f', uA.Pult / (des.FS || 1), 4), 'FS = ' + fnum(des.FS, 3) + (des.Pa > 0 ? ' · Pult = ' + fmtU('f', uA.Pult, 4) : ''));
     card(t('kPhi'), fmtU('f', (des.phiR || 0) * u.Pult, 4), 'φR = ' + fnum(des.phiR, 3));
-    card(t('kDef'), res.service ? fmtU('sl', Math.abs(res.service.yHead), 3) : '–', res.service ? 'Pa = ' + fmtU('f', res.service.P, 3) : t('noService').slice(0, 0));
+    if (pyOn()) card(t('kDef'), res.service ? fmtU('sl', Math.abs(res.service.yHead), 3) : '–', res.service ? 'Pa = ' + fmtU('f', res.service.P, 3) : t('noService').slice(0, 0));
     var bad = res.checks.filter(function (c) { return !c.ok; }), n = res.checks.length;
     var cls = !n ? 'neutral' : bad.length ? 'ng' : 'ok', icon = !n ? '–' : bad.length ? '✖' : '✔';
     card(t('kStatus'), icon + ' ' + (!n ? t('noChecks') : bad.length ? t('fail') : t('pass')), n ? (n - bad.length) + ' / ' + n : '', cls);
@@ -708,6 +727,7 @@
     ['service', 'tabService', svcTab, drawService], ['py', 'tabPY', pyTab, drawPY], ['report', 'tabReport', reportTab, drawReport], ['verify', 'tabVerify', function () { }, drawVerify]];
   var built = {};
   function buildTabs() {
+    window.__tabsBuilt = true;
     var bar = $('tabbar'); bar.textContent = '';
     TABS.forEach(function (tb) {
       var btn = h('button', { type: 'button', role: 'tab', id: 'tabbtn-' + tb[0], 'aria-controls': 'tab-' + tb[0], text: t(tb[1]), class: 'tab' });
@@ -717,9 +737,10 @@
     showTab();
   }
   function showTab() {
+    if (!pyOn() && (ui.tab === 'service' || ui.tab === 'py')) ui.tab = 'charts';
     TABS.forEach(function (tb) {
       var on = tb[0] === ui.tab; $('tab-' + tb[0]).hidden = !on && !document.body.classList.contains('print-all');
-      var b = $('tabbtn-' + tb[0]); b.setAttribute('aria-selected', on); b.classList.toggle('on', on);
+      var b = $('tabbtn-' + tb[0]); b.setAttribute('aria-selected', on); b.classList.toggle('on', on); b.hidden = !pyOn() && (tb[0] === 'service' || tb[0] === 'py');
     });
   }
   var lastSoil = null;
@@ -727,6 +748,7 @@
     TABS.forEach(function (tb) {
       if (!all && tb[0] !== ui.tab) return;
       if (skip && skip.indexOf(tb[0]) >= 0) return;
+      if (!pyOn() && (tb[0] === 'service' || tb[0] === 'py')) return;
       var needBuild = !built[tb[0]] || (tb[0] === 'charts' && lastSoil !== state.soil.type) || (tb[0] === 'diag' && res && !!res.diagrams.truncated !== !!built.truncated);
       if (needBuild) { if (tb[0] === 'charts') { instances = pruneInstances(['ch_a3', 'ch_a4', 'ch_s', 'ch_a8']); lastSoil = state.soil.type; } if (tb[0] === 'diag') { built.truncated = res ? res.diagrams.truncated : false; instances = pruneInstances(['ch_schem', 'ch_dp', 'ch_dv', 'ch_dm']); } tb[2](); built[tb[0]] = true; }
       tb[3]();

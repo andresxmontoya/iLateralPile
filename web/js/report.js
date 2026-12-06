@@ -432,8 +432,8 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     inRows.push([L('Soil type', 'Tipo de suelo'), '', tx(clay ? L('Cohesive (clay)', 'Cohesivo (arcilla)') : L('Cohesionless (sand)', 'No cohesivo (arena)'))]);
     if (clay) inRows.push([L('Undrained shear strength', 'Resistencia al corte no drenada'), '$c_u$', QU('cu', sd.cu)]);
     else { inRows.push([L('Effective unit weight', 'Peso unitario efectivo'), "$\\gamma'$", QU('gam', sd.gamma)]); inRows.push([L('Friction angle', 'Ángulo de fricción'), "$\\phi'$", tn(sd.phi) + '^{\\circ}']); }
-    inRows.push([clay ? L('Horizontal subgrade modulus (constant)', 'Módulo de reacción horizontal (constante)') : L('Rate of increase of subgrade modulus', 'Tasa de aumento del módulo de reacción'), clay ? '$k_h$' : '$n_h$', QU('k', clay ? st.stiff.kh : st.stiff.nh)]);
-    inRows.push([L('Stiffness reduction factor (cyclic/sustained)', 'Factor de reducción de rigidez (cíclico/sostenido)'), '$\\eta$', tn(st.stiff.red || 1)]);
+    if (!st.opt || st.opt.py !== 'off') inRows.push([clay ? L('Horizontal subgrade modulus (constant)', 'Módulo de reacción horizontal (constante)') : L('Rate of increase of subgrade modulus', 'Tasa de aumento del módulo de reacción'), clay ? '$k_h$' : '$n_h$', QU('k', clay ? st.stiff.kh : st.stiff.nh)]);
+    if (!st.opt || st.opt.py !== 'off') inRows.push([L('Stiffness reduction factor (cyclic/sustained)', 'Factor de reducción de rigidez (cíclico/sostenido)'), '$\\eta$', tn(st.stiff.red || 1)]);
     inRows.push([L('Head condition', 'Condición de cabeza'), '', tx(head === 'free' ? L('Free head', 'Cabeza libre') : L('Fixed head', 'Cabeza fija'))]);
     inRows.push([L('Embedded length', 'Longitud embebida'), '$L$', QU('len', res.pile.L)]);
     inRows.push([L('Load height above ground', 'Altura de la carga sobre el terreno'), '$e$', QU('len', st.pile.e)]);
@@ -446,7 +446,7 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     if (d.Pa > 0) inRows.push([L('Service (ASD) shear and moment', 'Cortante y momento de servicio (ASD)'), '$P_a,\\ M_a$', QU('f', d.Pa) + ',\\ ' + (head === 'free' ? QU('m', d.Ma || 0) : '–')]);
     if (d.Pu > 0) inRows.push([L('Factored (LRFD) shear and moment', 'Cortante y momento mayorados (LRFD)'), '$P_u,\\ M_u$', QU('f', d.Pu) + ',\\ ' + (head === 'free' ? QU('m', d.Mu || 0) : '–')]);
     inRows.push([L('Factors', 'Factores'), '', '\\mathrm{FS} = ' + tn(d.FS) + ',\\ \\phi_R = ' + tn(d.phiR) + ',\\ \\Omega_b = ' + tn(d.Omega) + ',\\ \\phi_b = ' + tn(d.phiB)]);
-    if (d.yAllow) inRows.push([L('Allowable head deflection', 'Deflexión admisible en cabeza'), '$y_{allow}$', QU('sl', d.yAllow)]);
+    if (d.yAllow && (!st.opt || st.opt.py !== 'off')) inRows.push([L('Allowable head deflection', 'Deflexión admisible en cabeza'), '$y_{allow}$', QU('sl', d.yAllow)]);
     table([L('Parameter', 'Parámetro'), L('Symbol', 'Símbolo'), L('Value', 'Valor')], inRows.map(function (r) { return [r[0], r[1], r[2] ? '$' + r[2] + '$' : '']; }), { left: true });
 
     /* 4. load model */
@@ -485,6 +485,8 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     S(L('Design checks', 'Verificaciones de diseño'));
     checksBlock();
 
+    var svcOn = !st.opt || st.opt.py !== 'off';
+    if (svcOn) {
     /* 8. service */
     S(L('Service response (elastic analysis)', 'Respuesta en servicio (análisis elástico)'));
     serviceBlock();
@@ -494,6 +496,8 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     /* 9. nonlinear p-y */
     S(L('Nonlinear p–y analysis (Matlock / Reese–API)', 'Análisis p–y no lineal (Matlock / Reese–API)'));
     pyBlock();
+
+    }
 
     /* 10. verification */
     S(L('Verification of the calculation engine', 'Verificación del motor de cálculo'));
