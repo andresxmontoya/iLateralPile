@@ -92,6 +92,24 @@ test('parity: finite-element service response', () => {
   }
 });
 
+test('parity: nonlinear p-y analysis (Python reference)', () => {
+  assert.ok(fx.py.length >= 12);
+  for (const c of fx.py) {
+    const tag = c.name + ' ' + c.head + ' L=' + c.L;
+    const o = { EI: c.EI, L: c.L, e: c.e, b: c.b, head: c.head, soil: c.soil };
+    const r = ILP.pySolve(Object.assign({ P: c.P, Mt: c.head === 'free' ? -c.M : 0 }, o));
+    assert.equal(r.converged, c.converged, tag); assert.equal(r.iters, c.iters, tag);
+    near(r.yHead, c.y_head, 1e-7, tag); near(r.yGround, c.y_ground, 1e-7, tag); near(r.Mmax, c.M_max, 1e-7, tag);
+    near(r.ratioMax, c.ratio_max, 1e-7, tag);
+    near(Array.from(r.p).reduce((s, v) => s + Math.abs(v), 0), c.p_sum, 1e-7, tag);
+    const lc = ILP.pyLoadCurve(Object.assign({ mr: c.M / c.P, yAllow: 0.0254 }, o), 450, 2 * c.P, 20);
+    assert.equal(lc.status, c.curve.status, tag); assert.equal(lc.P.length, c.curve.n, tag);
+    near(lc.yHead[lc.yHead.length - 1], c.curve.y_last, 1e-7, tag);
+    if (c.curve.P_struct != null) near(lc.Pstruct, c.curve.P_struct, 1e-7, tag);
+    if (c.curve.P_defl != null) near(lc.Pdefl, c.curve.P_defl, 1e-7, tag);
+  }
+});
+
 test('parity: sections', () => {
   const pipes = [[0.305, 0.019, 40, 0], [0.4064, 0.0095, 45, 0], [0.6, 0.008, 50, 0.001], [0.9, 0.007, 35, 0]];
   pipes.forEach((p, i) => {

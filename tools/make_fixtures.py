@@ -6,7 +6,7 @@ any change to the Python equations:  python tools/make_fixtures.py
 import json
 import pathlib
 
-from ilateralpile import beam, broms, sections
+from ilateralpile import beam, broms, py_curves, sections
 from ilateralpile.design import analyze
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "parity.json"
@@ -70,10 +70,28 @@ def main():
             full.append({"input": inp, "Pult": r["ultimate"]["Pult"], "mode": r["ultimate"]["mode"],
                          "checks": {c["id"]: [c["demand"], c["capacity"]] for c in r["checks"]},
                          "y_head": r["service"]["y_head"]})
+    pyc = []
+    soils = [("clay static", {"type": "cohesive", "cu": 71.8, "gamma": 8.95, "eps50": 0.01, "J": 0.5, "cyc": False}),
+             ("clay cyclic", {"type": "cohesive", "cu": 47.9, "gamma": 8.64, "eps50": 0.02, "J": 0.25, "cyc": True}),
+             ("sand static", {"type": "cohesionless", "gamma": 9.5, "phi": 35.0, "knh": 16300.0, "cyc": False}),
+             ("sand cyclic", {"type": "cohesionless", "gamma": 8.64, "phi": 32.0, "knh": 6800.0, "cyc": True})]
+    for name, soil in soils:
+        for head, L, e, b, EI, P, M in (("free", 7.62, 0.9144, 0.9144, 1.4e5, 133.0, 40.0),
+                                        ("free", 12.0, 1.5, 0.6, 6.0e4, 60.0, 0.0),
+                                        ("fixed", 9.0, 0.5, 0.8, 1.0e5, 150.0, 0.0)):
+            r = py_curves.py_solve(EI, L, e, b, soil, head=head, P=P, Mt=-M if head == "free" else 0.0)
+            lc = py_curves.py_load_curve(EI, L, e, b, soil, head=head, mr=M / P, My=450.0,
+                                         P_max=2.0 * P, steps=20, y_allow=0.0254)
+            pyc.append({"name": name, "soil": soil, "head": head, "L": L, "e": e, "b": b, "EI": EI, "P": P, "M": M,
+                        "y_head": r["y_head"], "y_ground": r["y_ground"], "M_max": r["M_max"],
+                        "ratio_max": r["ratio_max"], "converged": r["converged"], "iters": r["iters"],
+                        "p_sum": float(abs(r["p"]).sum()), "k_sec_mid": float(r["k_sec"][len(r["k_sec"]) // 2]),
+                        "curve": {"status": lc["status"], "P_struct": lc["P_struct"], "P_defl": lc["P_defl"],
+                                  "n": len(lc["P"]), "y_last": lc["y_head"][-1]}})
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps({"ultimate": cases, "fe": fe, "sections": sec, "full": full},
+    OUT.write_text(json.dumps({"ultimate": cases, "fe": fe, "sections": sec, "full": full, "py": pyc},
                               default=float))
-    print("wrote", OUT, len(cases), "ultimate cases")
+    print("wrote", OUT, len(cases), "ultimate cases,", len(pyc), "p-y cases")
 
 
 if __name__ == "__main__":

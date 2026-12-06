@@ -26,6 +26,7 @@ Keep the whole `web` folder together (the `vendor` folder holds the equation fon
 | Capacity vs length | Free vs fixed, per-mode curves, required Pa·FS and Pu/φR lines, sensitivity sweeps (e, My, soil strength) |
 | Ultimate diagrams | Pile elevation, soil reaction p, shear V and moment M at Pult |
 | Service response | Beam on elastic foundation (finite elements): y, M, V profiles and head load–deflection, with limit at Pult/2 |
+| Nonlinear p–y | Matlock (soft clay, static/cyclic) and Reese/API (sand) curves; secant-spring iteration; load–deflection to structural yield; side-by-side with the linear springs and with Broms; secant kh/nh actually delivered vs entered |
 | Sections | Steel pipe (AISC 360-22 F8, H1), circular RC (ACI 318-19 P–M, φ), or user My/EI |
 | Loads | Only the governing result of the structural analysis: maximum shear V with its concomitant head moment M (service/ASD and factored/LRFD); M enters as equivalent eccentricity e + M/V |
 | Output | KPI header, check table, detailed calculation report with typeset equations (printable, Letter), table view of every chart |
@@ -62,6 +63,7 @@ AISC 360-22, ACI 318-19, ASCE 7-22, AASHTO LRFD Art. 10.5 / 10.7.2.4, FHWA GEC-9
 ## Limitations — read before using on a project
 
 * Broms is a **preliminary-design** method. Final design of laterally loaded foundations should use p–y analysis (e.g. LPILE) per FHWA GEC-10 / AASHTO LRFD 10.7.
+* The p–y analysis (Matlock, Reese/API) assumes constant EI (no cracking or plastic hinge), homogeneous soil, no stiff-clay curves and no group effects; it is implemented in Python (`ilateralpile.py_solve`) and JavaScript with parity tests, but it is not a substitute for LPILE on a real project.
 * Service deflections use a linear subgrade reaction (kh constant in clay, kh = nh·z in sand) and are meaningful only well below Pult (the app warns above Pult/2).
 * Broms' fixed-head formulas ignore load eccentricity e. Long cohesionless pile diagrams are defined only down to depth f.
 * FS (2.5), φR (0.60), φb (0.90), Ωb (1.67) and the Terzaghi nh values are **illustrative defaults**; the engineer of record sets them. Group effects, battered piles, scour, liquefaction and axial–lateral interaction are not covered.

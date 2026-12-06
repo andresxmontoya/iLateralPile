@@ -41,6 +41,6 @@ Se reproducen (±1 %) todos los resultados del ejemplo resuelto del artículo (t
 
 ## Limitaciones
 
-Broms es un método de **diseño preliminar**; el diseño final debe verificarse con análisis p–y (FHWA GEC-10, AASHTO LRFD 10.7). FS, φR, φb, Ωb y los nh de Terzaghi son valores **ilustrativos**; los define el ingeniero responsable. No cubre efectos de grupo, pilotes inclinados, socavación, licuación ni interacción axial–lateral.
+Broms es un método de **diseño preliminar**; el diseño final debe verificarse con análisis p–y (FHWA GEC-10, AASHTO LRFD 10.7). La pestaña *p–y no lineal* (Matlock, Reese/API) lo complementa con EI constante, suelo homogéneo y sin arcilla rígida ni efecto de grupo; está implementada en Python y JavaScript con pruebas de paridad. FS, φR, φb, Ωb y los nh de Terzaghi son valores **ilustrativos**; los define el ingeniero responsable. No cubre efectos de grupo, pilotes inclinados, socavación, licuación ni interacción axial–lateral.
 
 Teoría: [docs/theory.md](docs/theory.md) · Normas: [docs/standards.md](docs/standards.md)

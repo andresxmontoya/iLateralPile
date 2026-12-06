@@ -26,13 +26,16 @@ import numpy as np
 
 def solve_pile(EI: float, L: float, e: float, b: float, *, kind: str,
                k: float, head: str = "free", P: float = 1.0, Mt: float = 0.0,
-               n_below: int = 120, n_above: int = 0) -> Dict[str, np.ndarray]:
+               n_below: int = 120, n_above: int = 0,
+               k_nodal=None) -> Dict[str, np.ndarray]:
     """Solve a laterally loaded pile.
 
     kind : 'constant' -> spring per unit length = k * b   (k = kh, force/length^3)
            'linear'   -> spring per unit length = k * z   (k = nh, force/length^3)
     head : 'free'  -> P and Mt applied at z = -e
            'fixed' -> rotation at z = -e restrained, P applied there
+    k_nodal : optional per-node soil stiffness per unit length (force/length^2) that
+              replaces the kind/k law (used by the nonlinear p-y analysis).
     Returns dict with z, y, theta, M, V, p (soil reaction per unit length) and
     scalars y_ground, y_head, theta_ground.
     """
@@ -66,7 +69,10 @@ def solve_pile(EI: float, L: float, e: float, b: float, *, kind: str,
             trib += 0.5 * (z[i] - z[i - 1])
         if i < N - 1:
             trib += 0.5 * (z[i + 1] - z[i])
-        kline = k * b if kind == "constant" else k * max(z[i], 0.0)
+        if k_nodal is not None:
+            kline = float(k_nodal[i])
+        else:
+            kline = k * b if kind == "constant" else k * max(z[i], 0.0)
         kz[i] = kline * trib
         K[2 * i, 2 * i] += kz[i]
     F = np.zeros(ndof)
@@ -95,7 +101,10 @@ def solve_pile(EI: float, L: float, e: float, b: float, *, kind: str,
             cnt[node] += 1
     M /= cnt
     V /= cnt
-    pz = np.where(z >= -1e-12, (k * b if kind == "constant" else k * np.maximum(z, 0.0)) * y, 0.0)
+    if k_nodal is not None:
+        pz = np.where(z >= -1e-12, np.asarray(k_nodal, dtype=float) * y, 0.0)
+    else:
+        pz = np.where(z >= -1e-12, (k * b if kind == "constant" else k * np.maximum(z, 0.0)) * y, 0.0)
     ig = n_above  # index of z = 0
     return {"z": z, "y": y, "theta": th, "M": M, "V": V, "p": pz,
             "y_ground": float(y[ig]), "y_head": float(y[0]),
