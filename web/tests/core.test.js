@@ -126,27 +126,27 @@ test('ASCE 7-22 combinations', () => {
 });
 
 // ---------------------------------------------------------------- p-y nonlinear analysis
-const integP = r => { let s = 0; for (let i = r.iGround; i < r.z.length - 1; i++) s += 0.5 * (r.p[i] + r.p[i + 1]) * (r.z[i + 1] - r.z[i]); return s; };
-const CLAY = { type: 'cohesive', cu: 71.8, gamma: 8.95, eps50: 0.01, J: 0.5, cyc: false };
+const pyIntegP = r => { let s = 0; for (let i = r.iGround; i < r.z.length - 1; i++) s += 0.5 * (r.p[i] + r.p[i + 1]) * (r.z[i + 1] - r.z[i]); return s; };
+const PYCLAY = { type: 'cohesive', cu: 71.8, gamma: 8.95, eps50: 0.01, J: 0.5, cyc: false };
 test('p-y: Matlock curve shape (pu plateau at 8 y50, cube root below)', () => {
-  const c = ILP.makeCurve(CLAY, 0.9144, 5);
+  const c = ILP.makeCurve(PYCLAY, 0.9144, 5);
   near(c.p(8 * c.y50) / c.pu, 1, 1e-12);
   near(c.p(c.y50) / c.pu, 0.5, 1e-12);
   near(c.p(-c.y50), -c.p(c.y50), 1e-12);
   near(c.pu, Math.min((3 + 8.95 * 5 / 71.8 + 0.5 * 5 / 0.9144) * 71.8 * 0.9144, 9 * 71.8 * 0.9144), 1e-12);
 });
 test('p-y: static equilibrium sum(p dz) = P (clay and sand)', () => {
-  const rc = ILP.pySolve({ EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', P: 133, soil: CLAY });
-  assert.ok(rc.converged); near(integP(rc), 133, 1e-6);
+  const rc = ILP.pySolve({ EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', P: 133, soil: PYCLAY });
+  assert.ok(rc.converged); near(pyIntegP(rc), 133, 1e-6);
   const rs = ILP.pySolve({ EI: 1.4e5, L: 10, e: 0.5, b: 0.6, head: 'free', P: 100, soil: { type: 'cohesionless', gamma: 9.5, phi: 35, knh: 16000 } });
-  assert.ok(rs.converged); near(integP(rs), 100, 1e-6);
+  assert.ok(rs.converged); near(pyIntegP(rs), 100, 1e-6);
 });
 test('p-y: softening - deflection grows faster than load', () => {
-  const o = { EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', soil: CLAY };
+  const o = { EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', soil: PYCLAY };
   const a = ILP.pySolve(Object.assign({ P: 50 }, o)), b2 = ILP.pySolve(Object.assign({ P: 200 }, o));
   assert.ok(Math.abs(b2.yHead) / Math.abs(a.yHead) > 4);
 });
 test('p-y: load curve stops at structural yield and interpolates it', () => {
-  const lc = ILP.pyLoadCurve({ EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', soil: CLAY, yAllow: 0.0254 }, 400, 300, 30);
+  const lc = ILP.pyLoadCurve({ EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', soil: PYCLAY, yAllow: 0.0254 }, 400, 300, 30);
   assert.equal(lc.status, 'yield'); assert.ok(lc.Pstruct > 0 && lc.Pdefl > 0 && lc.Pdefl < lc.Pstruct);
 });
