@@ -70,6 +70,11 @@ def main():
             full.append({"input": inp, "Pult": r["ultimate"]["Pult"], "mode": r["ultimate"]["mode"],
                          "checks": {c["id"]: [c["demand"], c["capacity"]] for c in r["checks"]},
                          "y_head": r["service"]["y_head"]})
+    rcsq = [dict(args=a, res=sections.rc_square(**a)) for a in (
+        dict(B=0.6, cover=0.075, d_tie=0.01, n_bars=8, d_bar=0.0254, fc=28e3, fy=420e3, P_axial=0.0),
+        dict(B=0.6, cover=0.075, d_tie=0.01, n_bars=8, d_bar=0.0254, fc=28e3, fy=420e3, P_axial=1500.0),
+        dict(B=0.45, cover=0.05, d_tie=0.01, n_bars=12, d_bar=0.022, fc=35e3, fy=420e3, P_axial=800.0),
+        dict(B=0.4, cover=0.06, d_tie=0.0095, n_bars=4, d_bar=0.025, fc=24e3, fy=420e3, P_axial=300.0, spiral=True))]
     pyc = []
     soils = [("clay static", {"type": "cohesive", "cu": 71.8, "gamma": 8.95, "eps50": 0.01, "J": 0.5, "cyc": False}),
              ("clay cyclic", {"type": "cohesive", "cu": 47.9, "gamma": 8.64, "eps50": 0.02, "J": 0.25, "cyc": True}),
@@ -89,7 +94,7 @@ def main():
                         "curve": {"status": lc["status"], "P_struct": lc["P_struct"], "P_defl": lc["P_defl"],
                                   "n": len(lc["P"]), "y_last": lc["y_head"][-1]}})
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps({"ultimate": cases, "fe": fe, "sections": sec, "full": full, "py": pyc},
+    OUT.write_text(json.dumps({"ultimate": cases, "fe": fe, "sections": sec, "full": full, "py": pyc, "rcsq": rcsq},
                               default=float))
     print("wrote", OUT, len(cases), "ultimate cases,", len(pyc), "p-y cases")
 

@@ -28,7 +28,7 @@ from typing import Dict
 from . import beam
 from .broms import (diagrams, free_head_moment_at_load, rankine_kp,
                     ultimate_lateral_load)
-from .sections import flexure_with_axial, rc_circular, steel_pipe
+from .sections import flexure_with_axial, rc_circular, rc_square, steel_pipe
 
 
 def section_properties(sec: Dict) -> Dict:
@@ -59,6 +59,13 @@ def section_properties(sec: Dict) -> Dict:
                 "EI": EI, "D": sec["D"], "phi_b": r["phi"], "section": r,
                 "notes": [] if r["ok"] else ["Axial load outside the section's "
                                              "strength range: Mn = 0."]}
+    if kind == "rcsq":
+        r = rc_square(sec["B"], sec["cover"], sec["d_tie"], sec["n_bars"], sec["d_bar"],
+                      sec["fc"], sec["fy"], sec.get("P_axial", 0.0), spiral=False)
+        EI = sec.get("EI_factor", 0.5) * r["Ec"] * r["Ig"]
+        return {"kind": kind, "Mn": r["Mn"], "My_eff": r["Mn"], "My_neg_eff": r["Mn"],
+                "EI": EI, "D": sec["B"], "phi_b": r["phi"], "section": r,
+                "notes": [] if r["ok"] else ["Axial load outside the section's strength range: Mn = 0."]}
     raise ValueError("unknown section kind %r" % kind)
 
 

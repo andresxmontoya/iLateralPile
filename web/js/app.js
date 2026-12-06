@@ -13,7 +13,7 @@
         soil: { type: 'cohesive', cu: 47.9, gamma: 8.64, phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: 16300 }, stiff: { kh: 25000, nh: 5000, red: 1 },
         pile: { head: 'free', L: 2.44, e: 0.61, Mt: 0 },
         sec: { kind: 'custom', b: 0.305, My: 430, EI: 35000, D: 0.305, t: 0.019, Fy: 276000, Paxial: 0,
-          Drc: 0.9144, cover: 0.0762, dSpiral: 0.0127, nBars: 12, dBar: 0.0254, fc: 27579, fy: 413685, EIf: 0.5 },
+          Drc: 0.9144, Bsq: 0.6096, cover: 0.0762, dSpiral: 0.0127, nBars: 12, dBar: 0.0254, fc: 27579, fy: 413685, EIf: 0.5 },
         des: { Pa: 20, Ma: 6, Pu: 30, Mu: 9, FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: 0.0127 },
         loads: { D: 0, L: 0, S: 0, W: 0, E: 0 }, opt: { py: 'on' }
       };
@@ -24,7 +24,7 @@
         soil: { type: 'cohesionless', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: si('k', 60) }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
         pile: { head: 'free', L: si('len', 30), e: si('len', 2), Mt: 0 },
         sec: { kind: 'pipe', b: si('sl', 16), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 20),
-          Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
+          Drc: si('sl', 36), Bsq: si('sl', 24), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
         des: { Pa: si('f', 12), Ma: si('m', 6), Pu: si('f', 18), Mu: si('m', 9), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 1) },
         loads: { D: 0, L: 0, S: 0, W: si('f', 15), E: 0 }, opt: { py: 'on' }
       };
@@ -35,7 +35,7 @@
         soil: { type: 'cohesive', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: si('k', 60) }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
         pile: { head: 'free', L: si('len', 25), e: si('len', 3), Mt: 0 },
         sec: { kind: 'rc', b: si('sl', 36), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 150),
-          Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
+          Drc: si('sl', 36), Bsq: si('sl', 24), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
         des: { Pa: si('f', 30), Ma: si('m', 20), Pu: si('f', 42), Mu: si('m', 28), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 0.75) },
         loads: { D: 0, L: 0, S: 0, W: si('f', 30), E: 0 }, opt: { py: 'on' }
       };
@@ -64,6 +64,8 @@
   /* ------------------------------------------------------------------ input definitions */
   var isClay = function () { return state.soil.type === 'cohesive'; };
   var secIs = function (k) { return function () { return state.sec.kind === k; }; };
+  var isRCk = function (k) { return k === 'rc' || k === 'rcsq'; };
+  var secRC = function () { return isRCk(state.sec.kind); };
   var pyOn = function () { return !state.opt || state.opt.py !== 'off'; };
   var pyClay = function () { return pyOn() && isClay(); };
   var pySand = function () { return pyOn() && !isClay(); };
@@ -80,18 +82,21 @@
       { p: 'pile.e', q: 'len', lab: 'e', min: 0 }
     ] },
     { sec: 'section', items: [
-      { type: 'select', p: 'sec.kind', lab: 'secKind', opts: [['pipe', 'pipe'], ['rc', 'rc'], ['custom', 'custom']] },
+      { type: 'select', p: 'sec.kind', lab: 'secKind', opts: [['pipe', 'pipe'], ['rc', 'rc'], ['rcsq', 'rcsq'], ['custom', 'custom']] },
       { p: 'sec.D', q: 'sl', lab: 'D', show: secIs('pipe'), min: 0.01 },
       { p: 'sec.t', q: 'sl', lab: 't', show: secIs('pipe'), min: 0.0001 },
       { p: 'sec.Fy', q: 'str', lab: 'Fy', show: secIs('pipe'), min: 1 },
       { p: 'sec.Drc', q: 'sl', lab: 'D', show: secIs('rc'), min: 0.1 },
-      { p: 'sec.cover', q: 'sl', lab: 'cover', show: secIs('rc'), min: 0 },
+      { p: 'sec.Bsq', q: 'sl', lab: 'Bsq', show: secIs('rcsq'), min: 0.1 },
+      { p: 'sec.cover', q: 'sl', lab: 'cover', show: secRC, min: 0 },
       { p: 'sec.dSpiral', q: 'sl', lab: 'dSpiral', show: secIs('rc'), min: 0 },
+      { p: 'sec.dSpiral', q: 'sl', lab: 'dTie', show: secIs('rcsq'), min: 0 },
       { p: 'sec.nBars', q: 'none', lab: 'nBars', show: secIs('rc'), min: 4, step: 1 },
-      { p: 'sec.dBar', q: 'sl', lab: 'dBar', show: secIs('rc'), min: 0.001 },
-      { p: 'sec.fc', q: 'str', lab: 'fc', show: secIs('rc'), min: 1 },
-      { p: 'sec.fy', q: 'str', lab: 'fyr', show: secIs('rc'), min: 1 },
-      { p: 'sec.EIf', q: 'none', lab: 'EIf', show: secIs('rc'), min: 0.1, max: 1, step: 0.05 },
+      { p: 'sec.nBars', q: 'none', lab: 'nBarsSq', show: secIs('rcsq'), min: 4, step: 4 },
+      { p: 'sec.dBar', q: 'sl', lab: 'dBar', show: secRC, min: 0.001 },
+      { p: 'sec.fc', q: 'str', lab: 'fc', show: secRC, min: 1 },
+      { p: 'sec.fy', q: 'str', lab: 'fyr', show: secRC, min: 1 },
+      { p: 'sec.EIf', q: 'none', lab: 'EIf', show: secRC, min: 0.1, max: 1, step: 0.05 },
       { p: 'sec.b', q: 'sl', lab: 'b', show: secIs('custom'), min: 0.01 },
       { p: 'sec.My', q: 'm', lab: 'My', show: secIs('custom'), min: 0.001 },
       { p: 'sec.EI', q: 'ei', lab: 'EI', show: secIs('custom'), min: 1 },
@@ -108,7 +113,7 @@
       { type: 'hdr', lab: 'factorsH' },
       { p: 'des.FS', q: 'none', lab: 'FS', min: 1, step: 0.1 },
       { p: 'des.phiR', q: 'none', lab: 'phiR', min: 0.1, max: 1, step: 0.05 },
-      { p: 'des.phiB', q: 'none', lab: 'phiB', min: 0.1, max: 1, step: 0.05, show: function () { return state.sec.kind !== 'rc'; } },
+      { p: 'des.phiB', q: 'none', lab: 'phiB', min: 0.1, max: 1, step: 0.05, show: function () { return !secRC(); } },
       { p: 'des.Omega', q: 'none', lab: 'Omega', min: 1, step: 0.01 },
       { p: 'des.yAllow', q: 'sl', lab: 'yAllow', min: 0, show: pyOn, ref: 1 }
     ] },
@@ -130,6 +135,7 @@
   ];
   var inputEls = [];   // {el, def}
 
+  mkNumber.used = {};
   function infoBtn(key) {
     var b = h('button', { type: 'button', class: 'info', 'aria-expanded': 'false', 'aria-label': 'ref', text: 'i' });
     b.addEventListener('click', function (ev) {
@@ -140,7 +146,7 @@
     return b;
   }
   function mkNumber(def) {
-    var id = 'in_' + def.p.replace('.', '_') + (def.lab === 'D' ? '_' + def.p : '');
+    var id = 'in_' + def.p.replace('.', '_'); if (mkNumber.used[id]) id += '_' + def.lab; mkNumber.used[id] = 1;
     var inp = h('input', { type: 'number', id: id, inputmode: 'decimal', step: def.step || 'any', class: 'num' });
     if (def.min != null) inp.min = def.min; if (def.max != null) inp.max = def.max;
     var unit = h('span', { class: 'unit' });
@@ -267,9 +273,10 @@
     var sec;
     if (s.sec.kind === 'pipe') sec = { kind: 'pipe', D: s.sec.D, t: s.sec.t, Fy: s.sec.Fy, Paxial: s.sec.Paxial };
     else if (s.sec.kind === 'rc') sec = { kind: 'rc', D: s.sec.Drc, cover: s.sec.cover, dSpiral: s.sec.dSpiral, nBars: Math.round(s.sec.nBars), dBar: s.sec.dBar, fc: s.sec.fc, fy: s.sec.fy, Paxial: s.sec.Paxial, spiral: true, EIfactor: s.sec.EIf };
+    else if (s.sec.kind === 'rcsq') sec = { kind: 'rcsq', D: s.sec.Bsq, cover: s.sec.cover, dSpiral: s.sec.dSpiral, nBars: Math.max(4, Math.round(s.sec.nBars / 4) * 4), dBar: s.sec.dBar, fc: s.sec.fc, fy: s.sec.fy, Paxial: s.sec.Paxial, EIfactor: s.sec.EIf };
     else sec = { kind: 'custom', My: s.sec.My, MyNeg: s.sec.My, EI: s.sec.EI };
     var des = { Pa: s.des.Pa, Pu: s.des.Pu, FS: s.des.FS, phiR: s.des.phiR, OmegaB: s.des.Omega, yAllow: pyOn() ? s.des.yAllow : 0 };
-    if (s.sec.kind !== 'rc') des.phiB = s.des.phiB;
+    if (!isRCk(s.sec.kind)) des.phiB = s.des.phiB;
     return { soil: soil, pile: { b: s.sec.b, L: s.pile.L, e: s.pile.e, head: s.pile.head, Mt: s.pile.Mt }, section: sec, design: des,
       stiffness: pyOn() ? { kh: s.stiff.kh, nh: s.stiff.nh, reduction: s.stiff.red } : { kh: 0, nh: 0, reduction: 1 } };
   }
@@ -282,7 +289,7 @@
     var d = state.des, P = kind === 'A' ? d.Pa : d.Pu, M = kind === 'A' ? d.Ma : d.Mu, inp = buildInput();
     inp.pile.e = eEq(P, M); inp.pile.Mt = 0;
     var des = { FS: d.FS, phiR: d.phiR, OmegaB: d.Omega, yAllow: 0 };
-    if (state.sec.kind !== 'rc') des.phiB = d.phiB;
+    if (!isRCk(state.sec.kind)) des.phiB = d.phiB;
     if (kind === 'A') des.Pa = P; else des.Pu = P;
     inp.design = des;
     return ILP.analyze(inp);
@@ -331,7 +338,7 @@
     if (!res) return;
     var s = res.section, rows = [];
     if (s.kind === 'pipe') { var p = s.section; rows = [['Mn', fmtU('m', s.Mn, 4)], ['Mp = Fy·Z', fmtU('m', p.Mp, 4)], ['D/t', fnum(p.lambda, 3) + ' (' + p.cls + ')'], ['EI', fmtU('ei', s.EI, 4)]]; }
-    else if (s.kind === 'rc') { var r = s.section; rows = [['Mn', fmtU('m', r.Mn, 4)], ['φ', fnum(r.phi, 3)], ['φMn', fmtU('m', r.phiMn, 4)], ['EIeff', fmtU('ei', s.EI, 4)]]; }
+    else if (s.kind === 'rc' || s.kind === 'rcsq') { var r = s.section; rows = [['Mn', fmtU('m', r.Mn, 4)], ['φ', fnum(r.phi, 3)], ['φMn', fmtU('m', r.phiMn, 4)], ['EIeff', fmtU('ei', s.EI, 4)]]; }
     else rows = [['My', fmtU('m', s.Mn, 4)], ['EI', fmtU('ei', s.EI, 4)]];
     rows.forEach(function (r) { box.appendChild(h('div', { class: 'si-row' }, [h('span', { text: r[0] }), h('b', { text: r[1] })])); });
   }

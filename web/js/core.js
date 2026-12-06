@@ -368,6 +368,32 @@
       Ec: 4700 * Math.sqrt(fc / 1000) * 1000, Ig: Math.PI * Math.pow(D, 4) / 64, beta1: b1 };
   }
 
+
+  /* Square RC pile, tied, bending about an axis parallel to a face. Bars equally spaced round the perimeter:
+     n_b = 4(m-1), m bars per face; layers from the compression face: m bars in the outer layers, 2 in the inner ones. */
+  function rcSquare(B, cover, dTie, nBars, dBar, fc, fy, Pax, spiral, Es) {
+    Es = Es || E_STEEL; Pax = Pax || 0; spiral = spiral === true;
+    var nb = Math.max(4, Math.round(nBars / 4) * 4), m = nb / 4 + 1, Ab = Math.PI * dBar * dBar / 4;
+    var Ag = B * B, Ast = nb * Ab, b1 = beta1(fc), ey = fy / Es, x0 = cover + dTie + dBar / 2, sp = (B - 2 * x0) / (m - 1), d = [], cnt = [], i;
+    for (i = 0; i < m; i++) { d.push(x0 + i * sp); cnt.push(i === 0 || i === m - 1 ? m : 2); }
+    function forces(c) {
+      var a = Math.min(b1 * c, B), Cc = 0.85 * fc * B * a, Pn = Cc, Mn = Cc * (B / 2 - a / 2);
+      for (var j = 0; j < d.length; j++) {
+        var eps = 0.003 * (c - d[j]) / c, fs = Math.max(-fy, Math.min(fy, Es * eps));
+        if (d[j] < a) fs -= 0.85 * fc;
+        var F = fs * Ab * cnt[j]; Pn += F; Mn += F * (B / 2 - d[j]);
+      }
+      return [Pn, Mn];
+    }
+    var P0 = 0.85 * fc * (Ag - Ast) + fy * Ast, lo = 1e-4 * B, hi = 30 * B, Ec = 4700 * Math.sqrt(fc / 1000) * 1000, Ig = Math.pow(B, 4) / 12;
+    if (Pax >= forces(hi)[0] - 1e-9 || Pax <= forces(lo)[0] + 1e-9)
+      return { Mn: 0, phi: 0.65, phiMn: 0, c: NaN, epsT: NaN, P0: P0, Ag: Ag, Ast: Ast, ok: false, Ec: Ec, Ig: Ig, beta1: b1, nBars: nb, perFace: m };
+    for (i = 0; i < 200; i++) { var mid = 0.5 * (lo + hi); if (forces(mid)[0] < Pax) lo = mid; else hi = mid; }
+    var c = 0.5 * (lo + hi), Mn = forces(c)[1], et = 0.003 * (d[m - 1] - c) / c, phiC = spiral ? 0.75 : 0.65, phi;
+    if (et <= ey) phi = phiC; else if (et >= ey + 0.003) phi = 0.9; else phi = phiC + (0.9 - phiC) * (et - ey) / 0.003;
+    return { Mn: Mn, phi: phi, phiMn: phi * Mn, c: c, epsT: et, P0: P0, Ag: Ag, Ast: Ast, ok: true, Ec: Ec, Ig: Ig, beta1: b1, nBars: nb, perFace: m };
+  }
+
   /* ------------------------------------------------------------------ ASCE 7-22 */
   function roofMax(l) {
     var a = [l.Lr || 0, l.S || 0, l.R || 0];
@@ -423,7 +449,8 @@
       if (sp.cls !== 'compact') notes.push('noncompactPipe');
       return { kind: kind, Mn: sp.Mn, MyEff: Mn, MyNegEff: Mn, EI: sp.EI, D: sp.D, phiB: 0.9, section: sp, notes: notes };
     }
-    var r = rcCircular(sec.D, sec.cover, sec.dSpiral, sec.nBars, sec.dBar, sec.fc, sec.fy, sec.Paxial || 0, sec.spiral);
+    var r = kind === 'rcsq' ? rcSquare(sec.D, sec.cover, sec.dSpiral, sec.nBars, sec.dBar, sec.fc, sec.fy, sec.Paxial || 0, sec.spiral)
+      : rcCircular(sec.D, sec.cover, sec.dSpiral, sec.nBars, sec.dBar, sec.fc, sec.fy, sec.Paxial || 0, sec.spiral);
     return { kind: kind, Mn: r.Mn, MyEff: r.Mn, MyNegEff: r.Mn,
       EI: (sec.EIfactor == null ? 0.5 : sec.EIfactor) * r.Ec * r.Ig, D: sec.D, phiB: r.phi, section: r,
       notes: r.ok ? [] : ['rcOutOfRange'] };
@@ -603,6 +630,6 @@
     capacityVsLength: capacityVsLength, freeHeadMomentAtLoad: freeHeadMomentAtLoad, diagrams: diagrams,
     solvePile: solvePile, serviceResponse: serviceResponse, relativeStiffness: relativeStiffness,
     rigidHeadDeflection: rigidHeadDeflection, steelPipe: steelPipe, flexureWithAxial: flexureWithAxial,
-    rcCircular: rcCircular, beta1: beta1, combos: combos, governingLoads: governingLoads,
+    rcCircular: rcCircular, rcSquare: rcSquare, beta1: beta1, combos: combos, governingLoads: governingLoads,
     sectionProperties: sectionProperties, analyze: analyze, charts: charts };
 });

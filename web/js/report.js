@@ -131,6 +131,29 @@ Z=\frac{D^{3}-d_i^{3}}{6}=${tn(sp.Z * U.fromSI('sl', 1, sys) ** 3)}\,\mathrm{${s
       eq(T`EI=E\,I=${QU('ei', sp.EI)},\qquad \phi_b=0.90,\quad \Omega_b=1.67`, { nonum: true });
       return;
     }
+    if (kind === 'rcsq') {
+      var q = sec.section, sq = st.sec, B = sec.D, fcq = sq.fc, fyq = sq.fy, nbq = q.nBars, mq = q.perFace, Abq = Math.PI * sq.dBar * sq.dBar / 4;
+      var inQ = X.sys === 'US' ? 'in' : 'mm', fq = U.fromSI('sl', 1, X.sys), x0 = sq.cover + sq.dSpiral + sq.dBar / 2;
+      P(L('Square tied reinforced-concrete pile: nominal flexural strength from strain compatibility at the axial force $P_r$ (ACI 318-19, Sections 22.2 and 22.4), bending about an axis parallel to a face. The $n_b$ bars are equally spaced round the perimeter, $m=n_b/4+1$ bars per face.',
+        'Pilote cuadrado de concreto reforzado con estribos: resistencia nominal a flexión por compatibilidad de deformaciones para la fuerza axial $P_r$ (ACI 318-19, Secciones 22.2 y 22.4), flexión respecto a un eje paralelo a una cara. Las $n_b$ barras se distribuyen uniformemente en el perímetro, $m=n_b/4+1$ barras por cara.'));
+      eq(T`\begin{aligned}A_g&=B^{2}=${tn(q.Ag * fq * fq)}\,\mathrm{${inQ}^{2}},\qquad A_{st}=n_b\tfrac{\pi}{4}d_b^{2}=${nbq}\times ${tn(Abq * fq * fq)}=${tn(q.Ast * fq * fq)}\,\mathrm{${inQ}^{2}}\\
+\rho&=\frac{A_{st}}{A_g}=${tn(q.Ast / q.Ag * 100, 3)}\,\%,\qquad m=${mq}\\
+d_1&=c_c+d_{t}+\frac{d_b}{2}=${QU('sl', x0)},\qquad d_i=d_1+(i-1)\,\frac{B-2d_1}{m-1},\quad i=1\ldots m\end{aligned}`);
+      P(L('Layer $i$ (measured from the compression face) holds $m$ bars if it is an outer layer ($i=1$ or $i=m$) and 2 bars otherwise.', 'La capa $i$ (medida desde la cara en compresión) tiene $m$ barras si es una capa exterior ($i=1$ o $i=m$) y 2 barras en caso contrario.'));
+      eq(T`\beta_1=${tn(q.beta1, 3)}\quad (f'_c=${QU('str', fcq)}),\qquad \varepsilon_{si}=0.003\,\frac{c-d_i}{c},\qquad f_{si}=\max\!\left[-f_y,\ \min\!\left(f_y,\ E_s\,\varepsilon_{si}\right)\right]`);
+      eq(T`\begin{aligned}P_n(c)&=0.85f'_c\,B\,a+\sum_i n_i A_b\left(f_{si}-0.85f'_c\,[d_i<a]\right)=P_r\\ M_n(c)&=0.85f'_c\,B\,a\left(\tfrac{B}{2}-\tfrac{a}{2}\right)+\sum_i n_i A_b\left(f_{si}-0.85f'_c\,[d_i<a]\right)\left(\tfrac{B}{2}-d_i\right)\end{aligned}\qquad a=\beta_1 c`);
+      if (q.ok) {
+        var eyq = fyq / E, regq = q.epsT <= eyq ? L('compression-controlled', 'controlada por compresión') : q.epsT >= eyq + 0.003 ? L('tension-controlled', 'controlada por tracción') : L('transition', 'transición');
+        eq(T`P_r=${QU('f', sq.Paxial || 0)}\;\Rightarrow\; c=${QU('sl', q.c)},\ a=${QU('sl', q.beta1 * q.c)},\qquad M_n=${QU('m', q.Mn)}`, { nonum: true });
+        eq(T`\varepsilon_t=0.003\,\frac{d_m-c}{c}=${tn(q.epsT, 4)},\qquad \varepsilon_y=\frac{f_y}{E_s}=${tn(eyq, 4)}\ \Rightarrow\ \text{${regq}}`, { nonum: true });
+        eq(T`\phi=\begin{cases}0.65 & \varepsilon_t\le\varepsilon_y\\ 0.65+0.25\,\dfrac{\varepsilon_t-\varepsilon_y}{0.003} & \varepsilon_y<\varepsilon_t<\varepsilon_y+0.003\\ 0.90 & \varepsilon_t\ge\varepsilon_y+0.003\end{cases}=${tn(q.phi, 3)},\qquad \phi M_n=${QU('m', q.phiMn)}`);
+        eq(T`P_0=0.85f'_c(A_g-A_{st})+f_yA_{st}=${QU('f', q.P0)}`, { nonum: true });
+      } else {
+        P(L('The axial force is outside the range of the interaction diagram: flexural capacity is taken as zero.', 'La fuerza axial está fuera del rango del diagrama de interacción: la capacidad a flexión se toma igual a cero.'), 'note warn');
+      }
+      eq(T`E_c=4700\sqrt{f'_c\,[\mathrm{MPa}]}\ \mathrm{MPa}=${QU('str', q.Ec)},\quad I_g=\frac{B^{4}}{12},\quad EI_{eff}=${tn(sec.EI / (q.Ec * q.Ig), 3)}\,E_cI_g=${QU('ei', sec.EI)}`);
+      return;
+    }
     // reinforced concrete circular shaft
     var rc = sec.section, ss = st.sec, D2 = sec.D, fc = ss.fc, fy = ss.fy, Es = E;
     var nb = Math.round(ss.nBars), Ab = Math.PI * ss.dBar * ss.dBar / 4, rs = D2 / 2 - ss.cover - ss.dSpiral - ss.dBar / 2;
@@ -438,8 +461,9 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     inRows.push([L('Embedded length', 'Longitud embebida'), '$L$', QU('len', res.pile.L)]);
     inRows.push([L('Load height above ground', 'Altura de la carga sobre el terreno'), '$e$', QU('len', st.pile.e)]);
     inRows.push([L('Pile width / diameter', 'Ancho / diámetro del pilote'), '$b$', QU('len', res.pile.b)]);
-    inRows.push([L('Section', 'Sección'), '', tx({ pipe: L('Steel pipe (AISC 360-22)', 'Tubería de acero (AISC 360-22)'), rc: L('Circular reinforced-concrete pile (ACI 318-19)', 'Pilote circular de concreto reforzado (ACI 318-19)'), custom: L('User-defined', 'Definida por el usuario') }[res.section.kind])]);
+    inRows.push([L('Section', 'Sección'), '', tx({ pipe: L('Steel pipe (AISC 360-22)', 'Tubería de acero (AISC 360-22)'), rc: L('Circular reinforced-concrete pile (ACI 318-19)', 'Pilote circular de concreto reforzado (ACI 318-19)'), rcsq: L('Square reinforced-concrete pile (ACI 318-19)', 'Pilote cuadrado de concreto reforzado (ACI 318-19)'), custom: L('User-defined', 'Definida por el usuario') }[res.section.kind])]);
     if (st.sec.kind === 'pipe') { inRows.push(['$D,\\ t$', '', QU('sl', st.sec.D) + ',\\ ' + QU('sl', st.sec.t)]); inRows.push(['$F_y$', '', QU('str', st.sec.Fy)]); }
+    if (st.sec.kind === 'rcsq') { inRows.push(['$B$', '', QU('sl', st.sec.Bsq)]); inRows.push([L('Cover, ties', 'Recubrimiento, estribos'), '', QU('sl', st.sec.cover) + ',\\ ' + QU('sl', st.sec.dSpiral)]); inRows.push([L('Longitudinal bars', 'Barras longitudinales'), '', Math.max(4, Math.round(st.sec.nBars / 4) * 4) + T`\times\ d_b=` + QU('sl', st.sec.dBar)]); inRows.push(["$f'_c,\\ f_y$", '', QU('str', st.sec.fc) + ',\\ ' + QU('str', st.sec.fy)]); }
     if (st.sec.kind === 'rc') { inRows.push(['$D$', '', QU('sl', st.sec.Drc)]); inRows.push([L('Cover, spiral', 'Recubrimiento, espiral'), '', QU('sl', st.sec.cover) + ',\\ ' + QU('sl', st.sec.dSpiral)]); inRows.push([L('Longitudinal bars', 'Barras longitudinales'), '', Math.round(st.sec.nBars) + T`\times\ d_b=` + QU('sl', st.sec.dBar)]); inRows.push(["$f'_c,\\ f_y$", '', QU('str', st.sec.fc) + ',\\ ' + QU('str', st.sec.fy)]); }
     if (st.sec.kind !== 'custom') inRows.push([L('Axial load in shaft', 'Carga axial en el fuste'), '$P_r$', QU('f', st.sec.Paxial || 0)]);
     if (st.sec.kind === 'custom') { inRows.push([L('Yield moment', 'Momento de fluencia'), '$M_y$', QU('m', st.sec.My)]); inRows.push([L('Flexural rigidity', 'Rigidez a flexión'), '$EI$', QU('ei', st.sec.EI)]); }

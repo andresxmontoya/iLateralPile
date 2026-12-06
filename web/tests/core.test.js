@@ -122,6 +122,13 @@ test('parity: sections', () => {
   });
 });
 
+test('parity: square RC pile section', () => {
+  fx.rcsq.forEach(c => {
+    const a = c.args, s = ILP.rcSquare(a.B, a.cover, a.d_tie, a.n_bars, a.d_bar, a.fc, a.fy, a.P_axial, a.spiral === true);
+    near(s.Mn, c.res.Mn, 1e-7); near(s.phi, c.res.phi, 1e-9); near(s.c, c.res.c, 1e-7); near(s.P0, c.res.P0, 1e-12); assert.equal(s.nBars, c.res.n_bars);
+  });
+});
+
 test('parity: full analysis', () => {
   for (const c of fx.full) {
     const i = c.input;
