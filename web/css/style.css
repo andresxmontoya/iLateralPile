@@ -135,3 +135,8 @@ h4.rep-s2{font-size:13.5px;margin:16px 0 4px;color:var(--ink-2);break-after:avoi
   .eq{overflow:visible} .eq-n{font-size:10px}
   .fig-row.n3{grid-template-columns:repeat(3,minmax(0,1fr))!important} .fig-row.n4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+
+/* section titles sit inside their frame, not on its border */
+.grp{padding-top:10px}
+.grp legend{float:left;width:100%;padding:0 0 6px;margin:0 0 2px;border-bottom:1px solid var(--line)}
+.grp legend + *{clear:both}
