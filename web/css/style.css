@@ -99,3 +99,9 @@ h3{font-size:15px;margin:16px 0 6px}
 }
 
 .subhdr{margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.field.wide{grid-template-columns:1fr;gap:3px}
+.field.wide .ctl select,.field.wide .ctl input{text-overflow:ellipsis}
+@media (min-width:901px){.layout{grid-template-columns:minmax(320px,360px) 1fr}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.main{min-width:0}.grid2{grid-template-columns:minmax(0,1fr)}}
+.kpi-v{overflow-wrap:anywhere}
+.card-h h3,.lab,.help,.tab{overflow-wrap:anywhere}

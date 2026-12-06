@@ -158,7 +158,7 @@
       if (v.x < xd[0] || v.x > xd[1]) return;
       var px = sx(v.x);
       el('line', { x1: px, x2: px, y1: m.t, y2: m.t + ph, stroke: v.color || 'var(--ink-3)', 'stroke-width': 1.25, 'stroke-dasharray': v.dash || '5 4' }, gPlot);
-      if (v.label) el('text', { x: px + (v.anchor === 'end' ? -4 : 4), y: m.t + (v.ly || 12), 'text-anchor': v.anchor || 'start', class: 'ilp-note' }, svg, v.label);
+      if (v.label) { var va = v.anchor || (px > m.l + pw * 0.62 ? 'end' : 'start'); el('text', { x: px + (va === 'end' ? -4 : 4), y: m.t + (v.ly || 12), 'text-anchor': va, class: 'ilp-note' }, svg, v.label); }
     });
     (cfg.hlines || []).forEach(function (h) {
       var py = sy(h.y);

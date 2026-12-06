@@ -136,7 +136,7 @@
   function mkSelect(def) {
     var sel = h('select', { id: 'sel_' + def.p.replace('.', '_') });
     def.opts.forEach(function (o) { sel.appendChild(h('option', { value: o[0], 'data-k': o[1] })); });
-    var row = h('label', { class: 'field', for: sel.id }, [h('span', { class: 'lab', 'data-k': def.lab }), h('span', { class: 'ctl' }, [sel])]);
+    var row = h('label', { class: 'field wide', for: sel.id }, [h('span', { class: 'lab', 'data-k': def.lab }), h('span', { class: 'ctl' }, [sel])]);
     sel.addEventListener('change', function () { setp(def.p, sel.value); syncVisibility(); recompute(); });
     inputEls.push({ row: row, sel: sel, def: def });
     return row;
@@ -170,7 +170,7 @@
       if (!sel.value) return;
       state.stiff.nh = si('k', parseFloat(sel.value)); sel.value = ''; syncInputs(); recompute();
     });
-    var row = h('label', { class: 'field', for: 'terz' }, [h('span', { class: 'lab', 'data-k': 'terz' }), h('span', { class: 'ctl' }, [sel])]);
+    var row = h('label', { class: 'field wide', for: 'terz' }, [h('span', { class: 'lab', 'data-k': 'terz' }), h('span', { class: 'ctl' }, [sel])]);
     inputEls.push({ row: row, def: d });
     return row;
   }
