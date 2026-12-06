@@ -97,3 +97,5 @@ h3{font-size:15px;margin:16px 0 6px}
   .grid2{grid-template-columns:1fr 1fr}
   .kpis{grid-template-columns:repeat(5,1fr)}
 }
+
+.subhdr{margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}

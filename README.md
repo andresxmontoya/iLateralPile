@@ -18,8 +18,8 @@ iLateralPile implements the ultimate lateral resistance method of Broms (1964a, 
 | Ultimate diagrams | Pile elevation, soil reaction p, shear V and moment M at Pult |
 | Service response | Beam on elastic foundation (finite elements): y, M, V profiles and head load–deflection, with limit at Pult/2 |
 | Sections | Steel pipe (AISC 360-22 F8, H1), circular RC (ACI 318-19 P–M, φ), or user My/EI |
-| Loads | ASCE 7-22 LRFD and ASD basic combinations → governing Pu and Pa |
-| Output | KPI header, check table, print-ready report (Letter), JSON export/import, shareable link, table view of every chart |
+| Loads | Only the governing result of the structural analysis: maximum shear V with its concomitant head moment M (service/ASD and factored/LRFD); M enters as equivalent eccentricity e + M/V |
+| Output | KPI header, check table, print-ready report (Letter), table view of every chart |
 | Language / units | English and Spanish; U.S. customary and SI (engine works in SI internally) |
 
 ## Run it

@@ -15,8 +15,8 @@ iLateralPile implementa el método de resistencia lateral última de Broms (1964
 * **Capacidad vs longitud**, curvas por modo, líneas de Pa·FS y Pu/φR, barridos de sensibilidad.
 * **Diagramas últimos** (p, V, M) y **respuesta en servicio** (viga sobre base elástica por elementos finitos).
 * **Secciones**: tubo de acero (AISC 360-22), pila circular de concreto (ACI 318-19) o My/EI definidos por el usuario.
-* **Cargas**: combinaciones ASCE 7-22 LRFD/ASD.
-* **Salida**: informe imprimible, exportar/importar JSON, enlace compartible, vista de tabla de cada gráfico. Español/inglés, unidades US/SI.
+* **Cargas**: solo el resultado gobernante del análisis estructural: cortante máximo V con su momento concomitante M en cabeza (servicio/ASD y mayorado/LRFD); M entra como excentricidad equivalente e + M/V.
+* **Salida**: informe imprimible y vista de tabla de cada gráfico. Español/inglés, unidades US/SI.
 
 ## Uso
 

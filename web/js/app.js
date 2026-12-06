@@ -14,7 +14,7 @@
         pile: { head: 'free', L: 2.44, e: 0.61, Mt: 0 },
         sec: { kind: 'custom', b: 0.305, My: 430, EI: 35000, D: 0.305, t: 0.019, Fy: 276000, Paxial: 0,
           Drc: 0.9144, cover: 0.0762, dSpiral: 0.0127, nBars: 12, dBar: 0.0254, fc: 27579, fy: 413685, EIf: 0.5 },
-        des: { Pa: 20, Pu: 30, FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: 0.0127 },
+        des: { Pa: 20, Ma: 6, Pu: 30, Mu: 9, FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: 0.0127 },
         loads: { D: 0, L: 0, S: 0, W: 0, E: 0 }
       };
     },
@@ -25,7 +25,7 @@
         pile: { head: 'free', L: si('len', 30), e: si('len', 2), Mt: 0 },
         sec: { kind: 'pipe', b: si('sl', 16), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 20),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
-        des: { Pa: si('f', 12), Pu: si('f', 18), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 1) },
+        des: { Pa: si('f', 12), Ma: si('m', 6), Pu: si('f', 18), Mu: si('m', 9), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 1) },
         loads: { D: 0, L: 0, S: 0, W: si('f', 15), E: 0 }
       };
     },
@@ -36,7 +36,7 @@
         pile: { head: 'free', L: si('len', 25), e: si('len', 3), Mt: 0 },
         sec: { kind: 'rc', b: si('sl', 36), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 150),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
-        des: { Pa: si('f', 35), Pu: si('f', 50), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 0.75) },
+        des: { Pa: si('f', 30), Ma: si('m', 20), Pu: si('f', 42), Mu: si('m', 28), FS: 2.5, phiR: 0.6, phiB: 0.9, Omega: 1.67, yAllow: si('sl', 0.75) },
         loads: { D: 0, L: 0, S: 0, W: si('f', 30), E: 0 }
       };
     }
@@ -79,8 +79,7 @@
     { sec: 'pile', items: [
       { type: 'select', p: 'pile.head', lab: 'head', opts: [['free', 'free'], ['fixed', 'fixed']] },
       { p: 'pile.L', q: 'len', lab: 'L', min: 0.1 },
-      { p: 'pile.e', q: 'len', lab: 'e', min: 0 },
-      { p: 'pile.Mt', q: 'm', lab: 'Mt', show: function () { return state.pile.head === 'free'; } }
+      { p: 'pile.e', q: 'len', lab: 'e', min: 0 }
     ] },
     { sec: 'section', items: [
       { type: 'select', p: 'sec.kind', lab: 'secKind', opts: [['pipe', 'pipe'], ['rc', 'rc'], ['custom', 'custom']] },
@@ -102,14 +101,18 @@
       { type: 'secinfo' }
     ] },
     { sec: 'design', items: [
+      { type: 'hdr', lab: 'loadsH' },
       { p: 'des.Pa', q: 'f', lab: 'Pa', min: 0 },
+      { p: 'des.Ma', q: 'm', lab: 'Ma', show: function () { return state.pile.head === 'free'; } },
       { p: 'des.Pu', q: 'f', lab: 'Pu', min: 0 },
+      { p: 'des.Mu', q: 'm', lab: 'Mu', show: function () { return state.pile.head === 'free'; } },
+      { type: 'eeq' },
+      { type: 'hdr', lab: 'factorsH' },
       { p: 'des.FS', q: 'none', lab: 'FS', min: 1, step: 0.1 },
       { p: 'des.phiR', q: 'none', lab: 'phiR', min: 0.1, max: 1, step: 0.05 },
       { p: 'des.phiB', q: 'none', lab: 'phiB', min: 0.1, max: 1, step: 0.05, show: function () { return state.sec.kind !== 'rc'; } },
       { p: 'des.Omega', q: 'none', lab: 'Omega', min: 1, step: 0.01 },
-      { p: 'des.yAllow', q: 'sl', lab: 'yAllow', min: 0 },
-      { type: 'loads' }
+      { p: 'des.yAllow', q: 'sl', lab: 'yAllow', min: 0 }
     ] }
   ];
   var inputEls = [];   // {el, def}
@@ -149,7 +152,8 @@
         else if (d.type === 'terz') row = terzRow(d);
         else if (d.type === 'vesic') row = vesicRow(d);
         else if (d.type === 'secinfo') { row = h('div', { class: 'secinfo', id: 'secinfo' }); inputEls.push({ row: row, def: d }); }
-        else if (d.type === 'loads') row = loadsBlock(d);
+        else if (d.type === 'hdr') { row = h('div', { class: 'subhdr', 'data-k': d.lab }); inputEls.push({ row: row, def: d }); }
+        else if (d.type === 'eeq') { row = h('div', { class: 'secinfo', id: 'eeqinfo' }); inputEls.push({ row: row, def: d }); }
         else row = mkNumber(d);
         fs.appendChild(row);
       });
@@ -195,29 +199,16 @@
   function updateVesic() { if (vesicRow.update) vesicRow.update(); }
 
   var loadInputs = {};
-  function loadsBlock() {
-    var box = h('div', { class: 'helper' }, [h('div', { class: 'helper-h', 'data-k': 'asce' })]);
-    [['D', 'Dl'], ['L', 'Ll'], ['S', 'Sl'], ['W', 'Wl'], ['E', 'El']].forEach(function (r) {
-      var inp = h('input', { type: 'number', step: 'any', class: 'num', id: 'ld_' + r[0] }), unit = h('span', { class: 'unit' });
-      inp.addEventListener('input', function () { var v = parseFloat(inp.value); if (isFinite(v)) { state.loads[r[0]] = U.toSI('f', v, ui.sys); updateLoads(); } });
-      box.appendChild(h('label', { class: 'field' }, [h('span', { class: 'lab', 'data-k': r[1] }), h('span', { class: 'ctl' }, [inp, unit])]));
-      loadInputs[r[0]] = { inp: inp, unit: unit };
-    });
-    box.appendChild(h('output', { id: 'ld_out', class: 'ld-out' }));
-    var btn = h('button', { type: 'button', class: 'btn sm', 'data-k': 'useLoads' });
-    btn.addEventListener('click', function () {
-      var g = ILP.governingLoads(state.loads);
-      state.des.Pa = g.Pa; state.des.Pu = g.Pu; syncInputs(); recompute();
-    });
-    box.appendChild(btn);
-    return box;
-  }
-  function updateLoads() {
-    var out = $('ld_out'); if (!out) return;
-    var g = ILP.governingLoads(state.loads);
-    out.textContent = t('govLrfd') + ': ' + g.PuCombo + ' → ' + fmtU('f', g.Pu, 4) + '\n' + t('govAsd') + ': ' + g.PaCombo + ' → ' + fmtU('f', g.Pa, 4);
-  }
+  function updateLoads() { renderEeq(); }
 
+  function renderEeq() {
+    var box = $('eeqinfo'); if (!box) return; box.textContent = '';
+    var d = state.des;
+    [['A', d.Pa, d.Ma, 'Pa'], ['U', d.Pu, d.Mu, 'Pu']].forEach(function (c) {
+      if (!(c[1] > 0)) return;
+      box.appendChild(h('div', { class: 'si-row' }, [h('span', { text: t('eEq') + ' (' + (c[0] === 'A' ? 'ASD' : 'LRFD') + ')' }), h('b', { text: fmtU('len', eEq(c[1], c[2]), 4) })]));
+    });
+  }
   function syncInputs() {
     inputEls.forEach(function (x) {
       if (x.inp) { x.inp.value = fnum(F(x.def.q, getp(x.def.p)), 5); x.unit.textContent = U.label(x.def.q, ui.sys); }
@@ -254,11 +245,40 @@
       stiffness: { kh: s.stiff.kh, nh: s.stiff.nh, reduction: s.stiff.red } };
   }
 
-  var timer = null;
+  /* Load cases. The engineer enters the governing shear V and its concomitant moment M at the pile head.
+     Under proportional loading the pair is equivalent to a lateral load V acting at e_eq = e + M/V above ground
+     (Broms: a head moment is handled as extra eccentricity). Service deflections use the real geometry (e, M). */
+  function eEq(P, M) { return state.pile.e + (state.pile.head === 'free' && P > 0 ? M / P : 0); }
+  function runCase(kind) {
+    var d = state.des, P = kind === 'A' ? d.Pa : d.Pu, M = kind === 'A' ? d.Ma : d.Mu, inp = buildInput();
+    inp.pile.e = eEq(P, M); inp.pile.Mt = 0;
+    var des = { FS: d.FS, phiR: d.phiR, OmegaB: d.Omega, yAllow: 0 };
+    if (state.sec.kind !== 'rc') des.phiB = d.phiB;
+    if (kind === 'A') des.Pa = P; else des.Pu = P;
+    inp.design = des;
+    return ILP.analyze(inp);
+  }
+  function svcResp(P, M) {
+    var head = state.pile.head;
+    return ILP.serviceResponse({ EI: res.section.EI, L: res.pile.L, e: state.pile.e, b: res.pile.b, kind: res.kind, k: res.kEff, head: head, P: P, Mt: head === 'free' ? (M || 0) : 0 });
+  }
+  var resA = null, resU = null;
   function recompute() {
     errMsg = null;
-    try { res = ILP.analyze(buildInput()); } catch (err) { res = null; errMsg = String(err && err.message || err); }
-    renderKPIs(); renderSecInfo(); updateVesic(); updateLoads(); renderTab(); saveHash();
+    try {
+      resA = runCase('A'); resU = runCase('U');
+      res = state.des.Pu > 0 ? resU : resA;
+      var checks = resA.checks.concat(resU.checks), ws = resA.warnings.concat(resU.warnings).filter(function (w, i, a) { return a.indexOf(w) === i; });
+      res.service = null;
+      if (state.des.Pa > 0 && res.kEff && res.section.EI) {
+        var r = svcResp(state.des.Pa, state.des.Ma), yh = Math.abs(r.yHead);
+        res.service = { P: state.des.Pa, r: r, yGround: r.yGround, yHead: r.yHead };
+        if (state.des.yAllow) { var rt = yh / state.des.yAllow; checks.splice(2, 0, { id: 'defl', demand: yh, capacity: state.des.yAllow, unit: 'length', ratio: rt, ok: rt <= 1 + 1e-9 }); }
+      }
+      if (state.pile.head === 'fixed' && (state.des.Ma || state.des.Mu)) ws.push('fixedMoment');
+      res.checks = checks; res.warnings = ws;
+    } catch (err) { res = null; resA = resU = null; errMsg = String(err && err.message || err); }
+    renderKPIs(); renderSecInfo(); updateVesic(); updateLoads(); renderTab();
   }
 
   /* ------------------------------------------------------------------ KPIs */
@@ -267,8 +287,9 @@
     if (!res) { box.appendChild(h('div', { class: 'kpi err', text: t('err') + (errMsg ? ': ' + errMsg : '') })); return; }
     var u = res.ultimate, des = state.des;
     function card(lab, val, sub, cls) { box.appendChild(h('div', { class: 'kpi ' + (cls || '') }, [h('div', { class: 'kpi-l', text: lab }), h('div', { class: 'kpi-v', text: val }), h('div', { class: 'kpi-s', text: sub || '' })])); }
-    card(t('kPult'), fmtU('f', u.Pult, 4), t('mode') + ': ' + t(u.mode));
-    card(t('kPa'), fmtU('f', u.Pult / (des.FS || 1), 4), 'FS = ' + fnum(des.FS, 3));
+    card(t('kPult'), fmtU('f', u.Pult, 4), t('mode') + ': ' + t(u.mode) + (state.pile.head === 'free' && res.pile.e !== state.pile.e ? ' · e eq = ' + fmtU('len', res.pile.e, 3) : ''));
+    var uA = (des.Pa > 0 ? resA : res).ultimate;
+    card(t('kPa'), fmtU('f', uA.Pult / (des.FS || 1), 4), 'FS = ' + fnum(des.FS, 3) + (des.Pa > 0 ? ' · Pult = ' + fmtU('f', uA.Pult, 4) : ''));
     card(t('kPhi'), fmtU('f', (des.phiR || 0) * u.Pult, 4), 'φR = ' + fnum(des.phiR, 3));
     card(t('kDef'), res.service ? fmtU('sl', Math.abs(res.service.yHead), 3) : '–', res.service ? 'Pa = ' + fmtU('f', res.service.P, 3) : t('noService').slice(0, 0));
     var bad = res.checks.filter(function (c) { return !c.ok; }), n = res.checks.length;
@@ -505,15 +526,12 @@
     host.appendChild(card('ch_ld', t('loadDef'), { cls: 'wide' }));
     host.appendChild(h('p', { class: 'note warn', id: 'svcWarn' }));
   }
-  function svcResp(P) {
-    return ILP.serviceResponse({ EI: res.section.EI, L: res.pile.L, e: res.pile.e, b: res.pile.b, kind: res.kind, k: res.kEff, head: res.pile.head, P: P, Mt: res.pile.Mt || 0 });
-  }
   function drawService() {
     var ok = res && res.kEff && res.section.EI;
     $('svcWarn').textContent = ok ? '' : t('noService');
     $('svcLoad').textContent = ok ? ('P = ' + fmtU('f', state.des.Pa || res.ultimate.Pult / 2, 4) + (state.des.Pa ? ' (Pa)' : ' (Pult/2)')) : '';
     if (!ok) { ['ch_sy', 'ch_sm', 'ch_sv', 'ch_ld'].forEach(function (i) { plot(i, null); }); return; }
-    var Pshow = state.des.Pa || res.ultimate.Pult / 2, r = svcResp(Pshow), e = res.pile.e, zmax = F('len', res.pile.L);
+    var Pshow = state.des.Pa || res.ultimate.Pult / 2, Mshow = state.des.Pa ? state.des.Ma : 0, r = svcResp(Pshow, Mshow), zmax = F('len', res.pile.L);
     function prof(title, arr, fq, q) {
       var z = Array.from(r.z).map(function (v) { return F('len', v); }), xv = Array.from(arr).map(fq);
       var cfg = depthCfg(title, r.z, Array.from(arr), fq, U.label(q, ui.sys));
@@ -524,7 +542,7 @@
     plot('ch_sy', prof(t('svcY'), r.y, function (v) { return F('sl', v); }, 'sl'));
     plot('ch_sm', prof(t('svcM'), r.M, function (v) { return F('m', v); }, 'm'));
     plot('ch_sv', prof(t('svcV'), r.V, function (v) { return F('f', v); }, 'f'));
-    var u1 = r.unit.y[0], u2 = r.unitM ? r.unitM.y[0] : 0, Mt = res.pile.Mt || 0, Pmax = res.ultimate.Pult * 0.75;
+    var u1 = r.unit.y[0], u2 = r.unitM ? r.unitM.y[0] : 0, Mt = state.pile.head === 'free' ? (state.des.Ma || 0) : 0, Pmax = res.ultimate.Pult * 0.75;
     var Ps = linspace(0, Pmax, 40), pts = Ps.map(function (P) { return [F('sl', Math.abs(P * u1 + Mt * u2)), F('f', P)]; });
     var yPa = state.des.Pa ? F('sl', Math.abs(state.des.Pa * u1 + Mt * u2)) : null, xmax = pts[pts.length - 1][0], vl = [];
     if (state.des.yAllow) { var ya = F('sl', state.des.yAllow); vl.push({ x: ya, color: C.ink, label: t('allow') + ' ' + fnum(ya, 3), ly: 12 }); xmax = Math.max(xmax, ya * 1.1); }
@@ -563,13 +581,12 @@
     var ws = res.warnings.slice();
     if (res.diagrams.truncated) ws.push('trunc');
     if (ws.length) { wrap.appendChild(h('h3', { text: t('warnings') })); var ul = h('ul', { class: 'warns' }); ws.forEach(function (w) { ul.appendChild(h('li', { text: '⚠ ' + t('w_' + w) })); }); wrap.appendChild(ul); }
-    var g = ILP.governingLoads(state.loads);
-    if (Object.keys(state.loads).some(function (k) { return state.loads[k]; })) {
-      wrap.appendChild(h('h3', { text: t('asce') }));
-      var lt = h('table', { class: 'tbl' }), lb = h('tbody');
-      g.lrfd.concat(g.asd).forEach(function (r, i) { lb.appendChild(h('tr', null, [h('td', { text: (i < g.lrfd.length ? 'LRFD ' : 'ASD ') + r.combo }), h('td', { class: 'n', text: fmtU('f', r.value, 4) })])); });
-      lt.appendChild(lb); wrap.appendChild(h('div', { class: 'tscroll' }, [lt]));
-    }
+    var d = state.des, lt = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, ['', 'V', 'M', t('eEq')].map(function (x) { return h('th', { text: x }); }))])]), lb = h('tbody');
+    [['ASD / ' + t('service'), d.Pa, d.Ma], ['LRFD', d.Pu, d.Mu]].forEach(function (r) {
+      if (!(r[1] > 0)) return;
+      lb.appendChild(h('tr', null, [h('td', { text: r[0] }), h('td', { class: 'n', text: fmtU('f', r[1], 4) }), h('td', { class: 'n', text: state.pile.head === 'free' ? fmtU('m', r[2], 4) : '–' }), h('td', { class: 'n', text: fmtU('len', eEq(r[1], r[2]), 4) })]));
+    });
+    if (lb.children.length) { lt.appendChild(lb); wrap.appendChild(h('h3', { text: t('loadsH') })); wrap.appendChild(h('div', { class: 'tscroll' }, [lt])); }
     wrap.appendChild(h('p', { class: 'disclaimer', text: t('disclaimer') }));
     wrap.appendChild(h('h3', { text: t('standards') }));
     var ul2 = h('ul', { class: 'refs' }); ['ref1', 'ref2', 'ref3', 'ref4', 'ref5'].forEach(function (k) { ul2.appendChild(h('li', { text: t(k) })); }); wrap.appendChild(ul2);
@@ -603,7 +620,7 @@
     var bar = $('tabbar'); bar.textContent = '';
     TABS.forEach(function (tb) {
       var btn = h('button', { type: 'button', role: 'tab', id: 'tabbtn-' + tb[0], 'aria-controls': 'tab-' + tb[0], text: t(tb[1]), class: 'tab' });
-      btn.addEventListener('click', function () { ui.tab = tb[0]; showTab(); renderTab(); saveHash(); });
+      btn.addEventListener('click', function () { ui.tab = tb[0]; showTab(); renderTab(); });
       bar.appendChild(btn);
     });
     showTab();
@@ -627,24 +644,8 @@
   function rebuildAll() { built = {}; instances = {}; cfgs = {}; TABS.forEach(function (tb) { $('tab-' + tb[0]).textContent = ''; }); buildTabs(); renderTab(); }
 
   /* ------------------------------------------------------------------ persistence, sharing, export */
-  function snapshot() { return { v: 1, state: state, ui: { sys: ui.sys, lang: ui.lang, tab: ui.tab } }; }
-  function saveHash() {
-    try { clearTimeout(timer); timer = setTimeout(function () { history.replaceState(null, '', '#' + btoa(unescape(encodeURIComponent(JSON.stringify(snapshot()))))); }, 250); } catch (e) { /* ignore */ }
-  }
-  function loadSnapshot(o) {
-    if (!o || !o.state) return false;
-    ['meta', 'soil', 'stiff', 'pile', 'sec', 'des', 'loads'].forEach(function (k) { if (o.state[k]) Object.assign(state[k], o.state[k]); });
-    if (o.ui) { if (o.ui.sys) ui.sys = o.ui.sys; if (o.ui.lang) { ui.lang = o.ui.lang; I.set(ui.lang); } if (o.ui.tab) ui.tab = o.ui.tab; }
-    return true;
-  }
-  function loadHash() {
-    try { if (location.hash.length > 2) return loadSnapshot(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))))); } catch (e) { /* ignore */ }
-    return false;
-  }
-
   /* ------------------------------------------------------------------ boot */
   function boot() {
-    loadHash();
     I.set(ui.lang);
     buildSidebar();
     // header controls
@@ -653,25 +654,12 @@
     pre.addEventListener('change', function () { state = PRESETS[pre.value](); ui.sys = pre.value === 'article' ? 'SI' : 'US'; $('sys').value = ui.sys; syncInputs(); recompute(); });
     $('sys').value = ui.sys; $('sys').addEventListener('change', function () { ui.sys = $('sys').value; syncInputs(); recompute(); rerenderLabels(); });
     $('lang').addEventListener('change', function () { ui.lang = $('lang').value; I.set(ui.lang); applyLabels(); rebuildAll(); recompute(); });
-    ['name', 'by', 'date'].forEach(function (k) { $('meta_' + k).addEventListener('input', function () { state.meta[k] = $('meta_' + k).value; if (ui.tab === 'report') drawReport(); saveHash(); }); });
+    ['name', 'by', 'date'].forEach(function (k) { $('meta_' + k).addEventListener('input', function () { state.meta[k] = $('meta_' + k).value; if (ui.tab === 'report') drawReport(); }); });
     $('btnPrint').addEventListener('click', function () {
       document.body.classList.add('print-all'); showTab(); renderTab(true);
       setTimeout(function () { window.print(); }, 250);
     });
     window.addEventListener('afterprint', function () { document.body.classList.remove('print-all'); showTab(); renderTab(); });
-    $('btnExport').addEventListener('click', function () {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' })); a.download = 'ilateralpile-case.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    });
-    $('fileImport').addEventListener('change', function (ev) {
-      var f = ev.target.files[0]; if (!f) return; var r = new FileReader();
-      r.onload = function () { try { if (loadSnapshot(JSON.parse(r.result))) { $('sys').value = ui.sys; applyLabels(); syncInputs(); rebuildAll(); recompute(); } } catch (e) { alert(t('err')); } };
-      r.readAsText(f); ev.target.value = '';
-    });
-    $('btnLink').addEventListener('click', function () {
-      try { history.replaceState(null, '', '#' + btoa(unescape(encodeURIComponent(JSON.stringify(snapshot()))))); } catch (e) { /* ignore */ }
-      var done = function () { $('btnLink').textContent = t('linkcopied'); setTimeout(function () { $('btnLink').textContent = t('copylink'); }, 1600); };
-      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
-    });
     applyLabels(); syncInputs(); buildTabs(); recompute();
     window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') document.activeElement && document.activeElement.blur(); });
   }
