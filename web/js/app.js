@@ -627,7 +627,7 @@
     var g3 = h('div', { class: 'grid3' });
     g3.appendChild(card('ch_pyy', t('svcY'), { cls: 'tall' })); g3.appendChild(card('ch_pym', t('svcM'), { cls: 'tall' })); g3.appendChild(card('ch_pyp', t('pyP'), { cls: 'tall' }));
     host.appendChild(g3);
-    host.appendChild(h('h3', { text: t('pyCmp') })); host.appendChild(h('div', { class: 'tscroll', id: 'pyTable' }));
+    host.appendChild(h('h3', { text: t('pyCmp') })); host.appendChild(h('div', { class: 'tscroll', id: 'pyTable' })); host.appendChild(h('div', { class: 'useRow', id: 'pyUse' }));
     host.appendChild(h('p', { class: 'note', text: t('pyLimits') }));
   }
   function pyRows(a) {
@@ -657,7 +657,7 @@
   }
   function drawPY() {
     var a = res ? pyAnalysis() : null, ids = ['ch_pycv', 'ch_pyld', 'ch_pyy', 'ch_pym', 'ch_pyp'];
-    if (!a || a.error) { $('pyWarn').textContent = a && a.error ? a.error : t('noService'); ids.forEach(function (i) { plot(i, null); }); $('pyTable').textContent = ''; return; }
+    if (!a || a.error) { $('pyWarn').textContent = a && a.error ? a.error : t('noService'); ids.forEach(function (i) { plot(i, null); }); $('pyTable').textContent = ''; $('pyUse').textContent = ''; return; }
     var warn = [];
     if (a.cases.some(function (c) { return !c.py.converged; }) || !a.show.py.converged) warn.push(t('pyNoConv'));
     $('pyWarn').textContent = warn.filter(function (w, i, x) { return x.indexOf(w) === i; }).join(' ');
@@ -696,6 +696,16 @@
     var rows = pyRows(a), tb = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, [t('pyItem'), t('pyLin'), t('pyNL'), t('pyRel')].map(function (x) { return h('th', { text: x }); }))])]), bd = h('tbody');
     rows.forEach(function (rw) { var hd = rw[1] === '' && rw[2] === '' && rw[3] === ''; bd.appendChild(h('tr', { class: hd ? 'sub' : '' }, hd ? [h('th', { colspan: 4, text: rw[0] })] : rw.map(function (x, i) { return h('td', { class: i ? 'n' : '', text: x }); }))); });
     tb.appendChild(bd); $('pyTable').textContent = ''; $('pyTable').appendChild(tb);
+    var use = $('pyUse'); use.textContent = '';
+    [1, 3].forEach(function (m) {
+      var rr = a.show.py, bb = res.pile.b, kk = rr.iGround; while (kk < rr.z.length - 1 && rr.z[kk] < m * bb) kk++;
+      var eqv = a.clay ? rr.kSec[kk] / bb : rr.kSec[kk] / (bb * rr.z[kk]), red = state.stiff.red || 1, nv = eqv / red;
+      if (!isFinite(nv) || !(nv > 0)) return;
+      var btn = h('button', { type: 'button', class: 'btn', text: t('useSec') + ' (z = ' + m + 'b): ' + (a.clay ? 'kh' : 'nh') + ' = ' + fmtU('k', nv, 3) });
+      btn.addEventListener('click', function () { setp(a.clay ? 'stiff.kh' : 'stiff.nh', nv); syncInputs(); recompute(); });
+      use.appendChild(btn);
+    });
+    use.appendChild(h('small', { class: 'help', text: t('useSecNote') }));
   }
 
   /* ------------------------------------------------------------------ tab 5: checks & report */
