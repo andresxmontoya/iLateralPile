@@ -8,6 +8,15 @@ iLateralPile implements the ultimate lateral resistance method of Broms (1964a, 
 
 ![Design charts](docs/screenshot-design-charts.png)
 
+## Quick start (run it on your computer)
+
+1. Download the repository: **Code → Download ZIP** on GitHub, then unzip (or `git clone https://github.com/andresxmontoya/iLateralPile.git`).
+2. Open the folder `web` and double-click **`iLateralPile.html`** — it opens in your browser. No installation, no internet needed.
+
+Keep the whole `web` folder together (the `vendor` folder holds the equation fonts).
+
+![Calculation report](docs/screenshot-report.png)
+
 ## What it does
 
 | Area | Content |
@@ -19,7 +28,7 @@ iLateralPile implements the ultimate lateral resistance method of Broms (1964a, 
 | Service response | Beam on elastic foundation (finite elements): y, M, V profiles and head load–deflection, with limit at Pult/2 |
 | Sections | Steel pipe (AISC 360-22 F8, H1), circular RC (ACI 318-19 P–M, φ), or user My/EI |
 | Loads | Only the governing result of the structural analysis: maximum shear V with its concomitant head moment M (service/ASD and factored/LRFD); M enters as equivalent eccentricity e + M/V |
-| Output | KPI header, check table, print-ready report (Letter), table view of every chart |
+| Output | KPI header, check table, detailed calculation report with typeset equations (printable, Letter), table view of every chart |
 | Language / units | English and Spanish; U.S. customary and SI (engine works in SI internally) |
 
 ## Run it

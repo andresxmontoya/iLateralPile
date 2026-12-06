@@ -8,6 +8,15 @@ iLateralPile implementa el método de resistencia lateral última de Broms (1964
 
 ![Gráficos de diseño](docs/screenshot-design-charts.png)
 
+## Inicio rápido (correrlo en tu computador)
+
+1. Descarga el repositorio: **Code → Download ZIP** en GitHub y descomprime (o `git clone https://github.com/andresxmontoya/iLateralPile.git`).
+2. Abre la carpeta `web` y haz doble clic en **`iLateralPile.html`** — se abre en tu navegador. No requiere instalación ni internet.
+
+Mantén toda la carpeta `web` junta (la carpeta `vendor` contiene las fuentes de las ecuaciones).
+
+![Memoria de cálculo](docs/screenshot-report.png)
+
 ## Contenido
 
 * **Capacidad última**: modos corto, intermedio y largo (rótula plástica); cabeza libre y empotrada; arcilla (9·cu·b) y arena (3·Kp·γ'·b·z); gobierna el menor mecanismo válido.
