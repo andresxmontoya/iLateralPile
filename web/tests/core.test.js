@@ -133,7 +133,7 @@ test('p-y: Matlock curve shape (pu plateau at 8 y50, cube root below)', () => {
   near(c.p(8 * c.y50) / c.pu, 1, 1e-12);
   near(c.p(c.y50) / c.pu, 0.5, 1e-12);
   near(c.p(-c.y50), -c.p(c.y50), 1e-12);
-  near(c.pu, Math.min((3 + 8.95 * 5 / 71.8 + 0.5 * 5 / 0.9144) * 71.8 * 0.9144, 9 * 71.8 * 0.9144), 1e-12);
+  near(c.pcap, Math.min((3 + 8.95 * 5 / 71.8 + 0.5 * 5 / 0.9144) * 71.8 * 0.9144, 9 * 71.8 * 0.9144), 1e-12);
 });
 test('p-y: static equilibrium sum(p dz) = P (clay and sand)', () => {
   const rc = ILP.pySolve({ EI: 1.4e5, L: 7.62, e: 0.9144, b: 0.9144, head: 'free', P: 133, soil: PYCLAY });

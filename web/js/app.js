@@ -10,7 +10,7 @@
     article: function () {
       return {
         meta: { name: 'Broms worked example (SI)', by: '', date: '' },
-        soil: { type: 'cohesive', cu: 47.9, gamma: 8.64, phi: 34 }, stiff: { kh: 25000, nh: 5000, red: 1 },
+        soil: { type: 'cohesive', cu: 47.9, gamma: 8.64, phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: 16300 }, stiff: { kh: 25000, nh: 5000, red: 1 },
         pile: { head: 'free', L: 2.44, e: 0.61, Mt: 0 },
         sec: { kind: 'custom', b: 0.305, My: 430, EI: 35000, D: 0.305, t: 0.019, Fy: 276000, Paxial: 0,
           Drc: 0.9144, cover: 0.0762, dSpiral: 0.0127, nBars: 12, dBar: 0.0254, fc: 27579, fy: 413685, EIf: 0.5 },
@@ -21,7 +21,7 @@
     pipeSand: function () {
       return {
         meta: { name: '16-in pipe pile in sand (US)', by: '', date: '' },
-        soil: { type: 'cohesionless', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34 }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
+        soil: { type: 'cohesionless', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: si('k', 60) }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
         pile: { head: 'free', L: si('len', 30), e: si('len', 2), Mt: 0 },
         sec: { kind: 'pipe', b: si('sl', 16), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 20),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
@@ -32,7 +32,7 @@
     rcClay: function () {
       return {
         meta: { name: '36-in RC drilled shaft in clay (US)', by: '', date: '' },
-        soil: { type: 'cohesive', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34 }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
+        soil: { type: 'cohesive', cu: si('cu', 1500), gamma: si('gam', 57), phi: 34, eps50: 0.01, J: 0.5, cyc: 'static', kpy: si('k', 60) }, stiff: { kh: si('k', 100), nh: si('k', 14), red: 1 },
         pile: { head: 'free', L: si('len', 25), e: si('len', 3), Mt: 0 },
         sec: { kind: 'rc', b: si('sl', 36), My: 430, EI: 35000, D: si('sl', 16), t: si('sl', 0.5), Fy: si('str', 45), Paxial: si('f', 150),
           Drc: si('sl', 36), cover: si('sl', 3), dSpiral: si('sl', 0.5), nBars: 12, dBar: si('sl', 1), fc: si('str', 4), fy: si('str', 60), EIf: 0.5 },
@@ -69,12 +69,17 @@
       { type: 'select', p: 'soil.type', lab: 'soilType', opts: [['cohesive', 'cohesive'], ['cohesionless', 'cohesionless']] },
       { p: 'soil.cu', q: 'cu', lab: 'cu', show: isClay, min: 1 },
       { p: 'stiff.kh', q: 'k', lab: 'kh', show: isClay, min: 0 },
-      { p: 'soil.gamma', q: 'gam', lab: 'gamma', show: function () { return !isClay(); }, min: 0.1 },
+      { p: 'soil.gamma', q: 'gam', lab: 'gamma', min: 0.1 },
       { p: 'soil.phi', q: 'deg', lab: 'phi', show: function () { return !isClay(); }, min: 20, max: 50, step: 0.5 },
       { p: 'stiff.nh', q: 'k', lab: 'nh', show: function () { return !isClay(); }, min: 0 },
       { type: 'terz', show: function () { return !isClay(); } },
       { p: 'stiff.red', q: 'none', lab: 'red', min: 0.05, max: 1.5, step: 0.05, help: 'redHelp' },
-      { type: 'vesic', show: isClay }
+      { type: 'vesic', show: isClay },
+      { type: 'hdr', lab: 'pyH' },
+      { p: 'soil.eps50', q: 'none', lab: 'eps50', show: isClay, min: 0.002, max: 0.05, step: 0.001 },
+      { p: 'soil.J', q: 'none', lab: 'Jfac', show: isClay, min: 0.25, max: 0.5, step: 0.05 },
+      { p: 'soil.kpy', q: 'k', lab: 'kpy', show: function () { return !isClay(); }, min: 0 },
+      { type: 'select', p: 'soil.cyc', lab: 'pyLoadType', opts: [['static', 'pyStatic'], ['cyclic', 'pyCyclic']] }
     ] },
     { sec: 'pile', items: [
       { type: 'select', p: 'pile.head', lab: 'head', opts: [['free', 'free'], ['fixed', 'fixed']] },
@@ -269,7 +274,7 @@
       resA = runCase('A'); resU = runCase('U');
       res = state.des.Pu > 0 ? resU : resA;
       var checks = resA.checks.concat(resU.checks), ws = resA.warnings.concat(resU.warnings).filter(function (w, i, a) { return a.indexOf(w) === i; });
-      res.service = null;
+      res.service = null; pyCache = null;
       if (state.des.Pa > 0 && res.kEff && res.section.EI) {
         var r = svcResp(state.des.Pa, state.des.Ma), yh = Math.abs(r.yHead);
         res.service = { P: state.des.Pa, r: r, yGround: r.yGround, yHead: r.yHead };
@@ -553,6 +558,115 @@
       points: yPa == null ? [] : [{ x: yPa, y: F('f', state.des.Pa), color: C.cur, label: 'Pa', legend: 'Pa' }], aspect: 0.5 });
   }
 
+
+  /* ------------------------------------------------------------------ tab: nonlinear p-y analysis (Matlock / Reese-API) */
+  var pyCache = null;
+  function pySoilObj() {
+    var s = state.soil, cyc = s.cyc === 'cyclic';
+    return s.type === 'cohesive' ? { type: 'cohesive', cu: s.cu, gamma: s.gamma, eps50: s.eps50, J: s.J, cyc: cyc } : { type: 'cohesionless', gamma: s.gamma, phi: s.phi, knh: s.kpy, cyc: cyc };
+  }
+  function pyBase() { return { EI: res.section.EI, L: res.pile.L, e: state.pile.e, b: res.pile.b, head: state.pile.head, soil: pySoilObj() }; }
+  function pyAt(P, M) { var o = pyBase(); o.P = P; o.Mt = o.head === 'free' ? -(M || 0) : 0; return ILP.pySolve(o); }
+  function pyAnalysis() {
+    if (pyCache) return pyCache;
+    if (!res || !res.section.EI) return null;
+    var d = state.des, out = { cases: [], clay: isClay() }, hasLin = !!res.kEff;
+    try {
+      [['A', d.Pa, d.Ma], ['U', d.Pu, d.Mu]].forEach(function (c) {
+        if (!(c[1] > 0)) return;
+        out.cases.push({ id: c[0], P: c[1], M: c[2] || 0, lin: hasLin ? svcResp(c[1], c[2]) : null, py: pyAt(c[1], c[2]) });
+      });
+      var mr = state.pile.head === 'free' && d.Pa > 0 ? (d.Ma || 0) / d.Pa : 0;
+      out.mr = mr;
+      out.curve = ILP.pyLoadCurve(Object.assign(pyBase(), { mr: mr, yAllow: d.yAllow }), res.section.MyEff, 1.6 * res.ultimate.Pult, 40);
+      if (hasLin) { var r1 = svcResp(1, 1 * mr); out.ysLin = Math.abs(r1.yHead); }
+      out.Pshow = d.Pa > 0 ? d.Pa : res.ultimate.Pult / (d.FS || 2);
+      out.Mshow = d.Pa > 0 ? d.Ma : 0;
+      out.show = { lin: hasLin ? svcResp(out.Pshow, out.Mshow) : null, py: pyAt(out.Pshow, out.Mshow) };
+    } catch (err) { out.error = String(err && err.message || err); }
+    pyCache = out; return out;
+  }
+  function pyTab() {
+    var host = $('tab-py'); host.textContent = '';
+    host.appendChild(h('p', { class: 'note', text: t('pyNote') }));
+    host.appendChild(h('p', { class: 'note warn', id: 'pyWarn' }));
+    var g1 = h('div', { class: 'grid2' });
+    g1.appendChild(card('ch_pycv', t('pyCurves'), { cls: 'tall' })); g1.appendChild(card('ch_pyld', t('pyLD'), { cls: 'tall' }));
+    host.appendChild(g1);
+    var g3 = h('div', { class: 'grid3' });
+    g3.appendChild(card('ch_pyy', t('svcY'), { cls: 'tall' })); g3.appendChild(card('ch_pym', t('svcM'), { cls: 'tall' })); g3.appendChild(card('ch_pyp', t('pyP'), { cls: 'tall' }));
+    host.appendChild(g3);
+    host.appendChild(h('h3', { text: t('pyCmp') })); host.appendChild(h('div', { class: 'tscroll', id: 'pyTable' }));
+    host.appendChild(h('p', { class: 'note', text: t('pyLimits') }));
+  }
+  function pyRows(a) {
+    var d = state.des, u = res.ultimate, rows = [], f = function (q, v, n) { return fnum(F(q, v), n || 4); };
+    function row(lab, lin, py, q, n) { var ok = lin != null && isFinite(lin) && lin !== 0; rows.push([lab, lin == null ? '–' : f(q, lin, n), f(q, py, n), ok ? fnum(py / lin, 3) : '–']); }
+    a.cases.forEach(function (c) {
+      var tag = c.id === 'A' ? 'ASD' : 'LRFD', hd = tag + ' · P = ' + fmtU('f', c.P, 4) + ', M = ' + fmtU('m', c.M, 4);
+      rows.push([hd, '', '', '']);
+      row(t('pyYhead') + ' (' + U.label('sl', ui.sys) + ')', c.lin ? Math.abs(c.lin.yHead) : null, Math.abs(c.py.yHead), 'sl');
+      var lm = null; if (c.lin) { lm = 0; for (var i = 0; i < c.lin.M.length; i++) lm = Math.max(lm, Math.abs(c.lin.M[i])); }
+      row('Mmax (' + U.label('m', ui.sys) + ')', lm, c.py.Mmax, 'm');
+      rows.push([t('pyRatio') + ' max p/pu', '', fnum(c.py.ratioMax, 3), c.py.ratioMax > 0.8 ? '⚠' : '']);
+    });
+    var cv = a.curve;
+    rows.push([t('pyCap'), '', '', '']);
+    rows.push([t('kPult') + ' Broms (' + U.label('f', ui.sys) + ')', '', f('f', u.Pult), '']);
+    rows.push([t('pyPstruct') + ' (' + U.label('f', ui.sys) + ')', '', cv.Pstruct ? f('f', cv.Pstruct) : t('pyNone'), cv.Pstruct ? fnum(cv.Pstruct / u.Pult, 3) : '']);
+    if (d.yAllow) rows.push([t('pyPdefl') + ' (' + U.label('f', ui.sys) + ')', '', cv.Pdefl ? f('f', cv.Pdefl) : t('pyNone'), cv.Pdefl && d.Pa ? fnum(cv.Pdefl / d.Pa, 3) + ' ×Pa' : '']);
+    var r = a.show.py, b = res.pile.b, zi = function (zz) { var k = r.iGround; while (k < r.z.length - 1 && r.z[k] < zz) k++; return k; };
+    rows.push([t('pyKsec') + ' (P = ' + fmtU('f', a.Pshow, 3) + ')', '', '', '']);
+    [1, 3].forEach(function (m) {
+      var k = zi(m * b), ks = r.kSec[k], lab = a.clay ? 'kh,sec (z = ' + m + 'b) (' + U.label('k', ui.sys) + ')' : 'nh,sec (z = ' + m + 'b) (' + U.label('k', ui.sys) + ')';
+      var eq = a.clay ? ks / b : ks / (b * r.z[k]), ent = a.clay ? state.stiff.kh : state.stiff.nh;
+      rows.push([lab, f('k', ent * state.stiff.red), f('k', eq), ent ? fnum(eq / (ent * state.stiff.red), 3) : '–']);
+    });
+    return rows;
+  }
+  function drawPY() {
+    var a = res ? pyAnalysis() : null, ids = ['ch_pycv', 'ch_pyld', 'ch_pyy', 'ch_pym', 'ch_pyp'];
+    if (!a || a.error) { $('pyWarn').textContent = a && a.error ? a.error : t('noService'); ids.forEach(function (i) { plot(i, null); }); $('pyTable').textContent = ''; return; }
+    var warn = [];
+    if (a.cases.some(function (c) { return !c.py.converged; }) || !a.show.py.converged) warn.push(t('pyNoConv'));
+    $('pyWarn').textContent = warn.filter(function (w, i, x) { return x.indexOf(w) === i; }).join(' ');
+    var b = res.pile.b, soil = pySoilObj(), L = res.pile.L, zs = [0.5, 1, 2, 4].map(function (m) { return m * b; }).filter(function (z) { return z <= L; });
+    var cols = [C.free, C.fixed, C.cur, C.ink], ymaxC = a.clay ? 14 * 2.5 * state.soil.eps50 * b : 0.06 * b, ser = [], xm = F('sl', ymaxC);
+    zs.forEach(function (z, i) {
+      var sm = ILP.pyCurveSamples(soil, b, z, ymaxC, 60);
+      ser.push({ name: 'z = ' + fnum(F('len', z), 3) + ' ' + U.label('len', ui.sys), color: cols[i % 4], width: 2, unit: U.label('lin', ui.sys), pts: sm.y.map(function (y, k) { return [F('sl', y), F('lin', sm.p[k])]; }) });
+    });
+    plot('ch_pycv', { title: t('pyCurves'), series: ser, x: { domain: [0, xm], label: t('xY') + ' y (' + U.label('sl', ui.sys) + ')', tipLabel: 'y' }, y: { domain: [0, Math.max.apply(null, ser.map(function (s) { return s.pts[s.pts.length - 1][1]; })) * 1.1], label: 'p (' + U.label('lin', ui.sys) + ')' }, aspect: 0.8 });
+    var cv = a.curve, d = state.des, Pu_ = res.ultimate.Pult, fP = function (v) { return F('f', v); }, fy = function (v) { return F('sl', v); };
+    var sr = [{ name: t('pyNL'), color: C.cur, width: 2.5, unit: U.label('f', ui.sys), pts: cv.yHead.map(function (y, i) { return [fy(y), fP(cv.P[i])]; }) }];
+    var xmax = Math.max(cv.yHead[cv.yHead.length - 1], d.yAllow || 0) * 1.1;
+    if (a.ysLin) { var Pl = Math.min(cv.P[cv.P.length - 1], xmax / a.ysLin); sr.push({ name: t('pyLin'), color: C.free, width: 2, dash: '5 4', unit: U.label('f', ui.sys), pts: [[0, 0], [fy(Pl * a.ysLin), fP(Pl)]] }); }
+    var hl = [{ y: fP(Pu_), color: C.ink, label: 'Pult Broms = ' + fnum(fP(Pu_), 3), anchor: 'start', dy: -5 }], vl = [], pts = [];
+    if (d.Pa > 0) { hl.push({ y: fP(d.Pa), color: C.grey, dash: '2 3', label: 'Pa = ' + fnum(fP(d.Pa), 3), anchor: 'start', dy: 12 }); }
+    if (d.yAllow) vl.push({ x: fy(d.yAllow), color: C.ink, label: t('allow') + ' ' + fnum(fy(d.yAllow), 3), ly: 12 });
+    if (cv.Pstruct) pts.push({ x: fy(cv.yHead[cv.yHead.length - 1]), y: fP(cv.Pstruct), color: C.fixed, legend: t('pyPstruct') });
+    plot('ch_pyld', { title: t('pyLD'), series: sr, x: { domain: [0, fy(xmax)], label: t('xY') + ' (' + U.label('sl', ui.sys) + ')', tipLabel: 'y' }, y: { domain: [0, fP(Math.max(cv.P[cv.P.length - 1], Pu_) * 1.1)], label: 'P (' + U.label('f', ui.sys) + ')' }, hlines: hl, vlines: vl, points: pts, aspect: 0.8 });
+    var r = a.show.py, rl = a.show.lin;
+    function prof(title, key, fq, q) {
+      var z = Array.from(r.z).map(function (v) { return F('len', v); }), s = [{ name: t('pyNL'), color: C.cur, width: 2.25, pts: z.map(function (zz, i) { return [fq(r[key][i]), zz]; }), unit: U.label(q, ui.sys) }], all = s[0].pts.map(function (p) { return p[0]; });
+      if (rl) { s.push({ name: t('pyLin'), color: C.free, width: 1.75, dash: '5 4', pts: z.map(function (zz, i) { return [fq(rl[key][i]), zz]; }), unit: U.label(q, ui.sys) }); all = all.concat(s[1].pts.map(function (p) { return p[0]; })); }
+      return { title: title, swap: true, hover: 'y', series: s, x: { domain: axisDomain(all, 0.12), label: title + ' (' + U.label(q, ui.sys) + ')' }, y: { domain: [z[0], F('len', L)], reverse: true, label: t('depth') + ' (' + U.label('len', ui.sys) + ')', tipLabel: 'z' },
+        vlines: [{ x: 0, color: '#8a8a8a', dash: '0' }], hlines: [{ y: 0, color: '#8a8a8a', dash: '0', label: t('ground'), anchor: 'end', dy: -4 }], margin: { l: 52, r: 14 }, height: 360 };
+    }
+    plot('ch_pyy', prof(t('svcY'), 'y', function (v) { return F('sl', v); }, 'sl'));
+    plot('ch_pym', prof(t('svcM'), 'M', function (v) { return F('m', v); }, 'm'));
+    var cfgP = prof(t('pyP'), 'p', function (v) { return F('lin', v); }, 'lin'), z = Array.from(r.z).map(function (v) { return F('len', v); }), sp = [];
+    var pmx = 0; for (var i = r.iGround; i < r.z.length; i++) pmx = Math.max(pmx, Math.abs(r.p[i]));
+    for (var i2 = r.iGround; i2 < r.z.length; i2++) { sp.push([F('lin', r.pu[i2]), z[i2]]); if (r.pu[i2] > 2.5 * pmx) break; }
+    cfgP.series.push({ name: 'pu', color: C.grey, width: 1.5, dash: '2 3', pts: sp, unit: U.label('lin', ui.sys) });
+    if (rl) cfgP.series.splice(1, 1);
+    cfgP.x.domain = axisDomain(Array.from(r.p).map(function (v) { return F('lin', v); }).concat(sp.map(function (q) { return q[0]; })), 0.08);
+    plot('ch_pyp', cfgP);
+    var rows = pyRows(a), tb = h('table', { class: 'tbl' }, [h('thead', null, [h('tr', null, [t('pyItem'), t('pyLin'), t('pyNL'), t('pyRel')].map(function (x) { return h('th', { text: x }); }))])]), bd = h('tbody');
+    rows.forEach(function (rw) { var hd = rw[1] === '' && rw[2] === '' && rw[3] === ''; bd.appendChild(h('tr', { class: hd ? 'sub' : '' }, hd ? [h('th', { colspan: 4, text: rw[0] })] : rw.map(function (x, i) { return h('td', { class: i ? 'n' : '', text: x }); }))); });
+    tb.appendChild(bd); $('pyTable').textContent = ''; $('pyTable').appendChild(tb);
+  }
+
   /* ------------------------------------------------------------------ tab 5: checks & report */
   function reportTab() {
     var host = $('tab-report'); host.textContent = '';
@@ -562,7 +676,7 @@
   function drawReport() {
     var wrap = $('reportBody'); wrap.textContent = '';
     if (!res) { wrap.appendChild(h('p', { class: 'note warn', text: t('err') + (errMsg ? ': ' + errMsg : '') })); return; }
-    ILPReport.render(wrap, { state: state, res: res, resA: resA, resU: resU, sys: ui.sys, lang: ui.lang, t: t, h: h, cfgs: cfgs, Chart: Chart, verifyRows: verifyRows,
+    ILPReport.render(wrap, { state: state, res: res, resA: resA, resU: resU, sys: ui.sys, lang: ui.lang, t: t, h: h, cfgs: cfgs, Chart: Chart, verifyRows: verifyRows, py: pyAnalysis, pyRows: pyRows,
       ensure: function () { renderTab(true, ['report', 'verify', 'charts']); } });
   }
 
@@ -591,7 +705,7 @@
 
   /* ------------------------------------------------------------------ tabs */
   var TABS = [['charts', 'tabCharts', chartsTab, drawCharts], ['length', 'tabLength', lengthTab, function () { drawLength(); drawSweep(); }], ['diag', 'tabDiag', diagTab, drawDiag],
-    ['service', 'tabService', svcTab, drawService], ['report', 'tabReport', reportTab, drawReport], ['verify', 'tabVerify', function () { }, drawVerify]];
+    ['service', 'tabService', svcTab, drawService], ['py', 'tabPY', pyTab, drawPY], ['report', 'tabReport', reportTab, drawReport], ['verify', 'tabVerify', function () { }, drawVerify]];
   var built = {};
   function buildTabs() {
     var bar = $('tabbar'); bar.textContent = '';

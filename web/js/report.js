@@ -330,6 +330,46 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
       'Nivel de carga: $P_a/P_{ult}=' + tn(ratio, 3) + '$ ' + (ratio <= 0.5 ? '(≤ 0.5: la hipótesis lineal-elástica es razonable).' : '(> 0.5: la no linealidad del suelo probablemente es significativa y la deflexión de Winkler no es conservadora; usar análisis p–y).')));
   }
 
+
+  function pyBlock() {
+    var res = X.res, st = X.state, sd = st.soil, clay = sd.type === 'cohesive', a = X.py ? X.py() : null, d = st.des;
+    if (!a || a.error) { P(L('The nonlinear p–y analysis requires the flexural rigidity $EI$ of the section; it was not computed for the current input.', 'El análisis p–y no lineal requiere la rigidez a flexión $EI$ de la sección; no se calculó para la entrada actual.'), 'note'); return; }
+    P(L('The linear Winkler analysis above assumes that the soil reaction is proportional to the deflection. Real soil is not: the reaction saturates at the ultimate resistance $p_u$. The beam is therefore re-analysed with the same Hermite-cubic finite elements but with a nonlinear soil spring at every node, defined by a p–y curve. At each node the spring is the secant of the curve at the current deflection, $k_s=p(y)/y$, and the beam is solved repeatedly (with geometric-mean damping of $k_s$ between iterations) until the deflections stop changing:',
+      'El análisis lineal de Winkler anterior supone que la reacción del suelo es proporcional a la deflexión. El suelo real no lo es: la reacción se satura en la resistencia última $p_u$. Por ello el pilote se reanaliza con los mismos elementos finitos de Hermite cúbicos pero con un resorte de suelo no lineal en cada nodo, definido por una curva p–y. En cada nodo el resorte es la secante de la curva a la deflexión actual, $k_s=p(y)/y$, y la viga se resuelve repetidamente (con amortiguamiento de media geométrica de $k_s$ entre iteraciones) hasta que las deflexiones dejan de cambiar:'));
+    eq(T`EI\,\frac{d^{4}y}{dz^{4}}+p(y)=0,\qquad p(y)=k_s(y)\,y,\qquad k_s^{(i+1)}=\sqrt{k_s^{(i)}\,\frac{p\!\left(y^{(i)}\right)}{y^{(i)}}}`);
+    var cyc = sd.cyc === 'cyclic', b = res.pile.b;
+    if (clay) {
+      S2(L('Soft clay — Matlock (1970)', 'Arcilla blanda — Matlock (1970)'));
+      eq(T`p_u=\min\!\left[\left(3+\frac{\gamma' z}{c_u}+\frac{J\,z}{b}\right)c_u\,b,\ 9\,c_u\,b\right],\qquad y_{50}=2.5\,\varepsilon_{50}\,b`);
+      eq(T`\frac{p}{p_u}=0.5\left(\frac{y}{y_{50}}\right)^{1/3}\le 1\qquad(${tx(L('static; ','estática; '))}\,p=p_u\ ${tx(L('for','para'))}\ y\ge 8\,y_{50})`);
+      if (cyc) eq(T`\frac{p}{p_u}=0.72\ ${tx(L('at','en'))}\ y=3\,y_{50};\quad p=0.72\,p_u\,\frac{z}{z_r}\ (z<z_r)\ ${tx(L('or','o'))}\ 0.72\,p_u\ (z\ge z_r)\ ${tx(L('for','para'))}\ y\ge 15\,y_{50},\qquad z_r=\frac{6\,b}{\gamma' b/c_u+J}`);
+      var pu1 = 0, zz = b; pu1 = Math.min((3 + sd.gamma * zz / sd.cu + sd.J * zz / b) * sd.cu * b, 9 * sd.cu * b);
+      P(L('Parameters used: $c_u=' + QU('cu', sd.cu) + '$, $\\gamma\'=' + QU('gam', sd.gamma) + '$, $\\varepsilon_{50}=' + tn(sd.eps50, 3) + '$, $J=' + tn(sd.J, 3) + '$, ' + (cyc ? 'cyclic' : 'static') + ' loading; at $z=b$: $p_u=' + QU('lin', pu1) + '$, $y_{50}=' + QU('sl', 2.5 * sd.eps50 * b, 3) + '$.',
+        'Parámetros usados: $c_u=' + QU('cu', sd.cu) + '$, $\\gamma\'=' + QU('gam', sd.gamma) + '$, $\\varepsilon_{50}=' + tn(sd.eps50, 3) + '$, $J=' + tn(sd.J, 3) + '$, carga ' + (cyc ? 'cíclica' : 'estática') + '; en $z=b$: $p_u=' + QU('lin', pu1) + '$, $y_{50}=' + QU('sl', 2.5 * sd.eps50 * b, 3) + '$.'));
+    } else {
+      S2(L('Sand — Reese, Cox and Koop (1974) / API RP 2A', 'Arena — Reese, Cox y Koop (1974) / API RP 2A'));
+      eq(T`p_{us}=\gamma' z\left[\frac{K_0\,z\tan\phi\sin\beta}{\tan(\beta-\phi)\cos\alpha}+\frac{\tan\beta}{\tan(\beta-\phi)}\left(b+z\tan\beta\tan\alpha\right)+K_0\,z\tan\beta\left(\tan\phi\sin\beta-\tan\alpha\right)-K_a\,b\right]`);
+      eq(T`p_{ud}=K_a\,b\,\gamma' z\left(\tan^{8}\beta-1\right)+K_0\,b\,\gamma' z\tan\phi\tan^{4}\beta,\qquad p_u=\min(p_{us},p_{ud})`);
+      eq(T`\alpha=\frac{\phi'}{2},\quad \beta=45^{\circ}+\frac{\phi'}{2},\quad K_0=0.4,\quad K_a=\tan^{2}\!\left(45^{\circ}-\frac{\phi'}{2}\right)`, { nonum: true });
+      eq(T`p=A\,p_u\tanh\!\left(\frac{k\,z\,y}{A\,p_u}\right),\qquad A=\max\!\left(3-0.8\,\frac{z}{b},\,0.9\right)\ ${tx(L('(static)','(estática)'))},\quad A=0.9\ ${tx(L('(cyclic)','(cíclica)'))}`);
+      P(L('Parameters used: $\\gamma\'=' + QU('gam', sd.gamma) + '$, $\\phi\'=' + tn(sd.phi) + '^{\\circ}$, $k=' + QU('k', sd.kpy) + '$ (API initial modulus of subgrade reaction, $k z$ is the initial slope), ' + (cyc ? 'cyclic' : 'static') + ' loading.',
+        'Parámetros usados: $\\gamma\'=' + QU('gam', sd.gamma) + '$, $\\phi\'=' + tn(sd.phi) + '^{\\circ}$, $k=' + QU('k', sd.kpy) + '$ (módulo inicial de reacción de API; $k z$ es la pendiente inicial), carga ' + (cyc ? 'cíclica' : 'estática') + '.'));
+    }
+    figure(['ch_pycv', 'ch_pyld'], L('Figure 5. p–y curves at selected depths and head load–deflection response: nonlinear p–y analysis against the linear springs entered as kh / nh.', 'Figura 5. Curvas p–y a profundidades seleccionadas y respuesta carga–deflexión en cabeza: análisis p–y no lineal frente a los resortes lineales ingresados como kh / nh.'));
+    S2(L('Results and comparison with the linear model', 'Resultados y comparación con el modelo lineal'));
+    table([L('Item', 'Concepto'), L('Linear springs', 'Resortes lineales'), L('p–y nonlinear', 'p–y no lineal'), L('p–y / linear', 'p–y / lineal')], X.pyRows(a).map(function (r) { return r; }), { left: false });
+    figure(['ch_pyy', 'ch_pym', 'ch_pyp'], L('Figure 6. Nonlinear versus linear response at the service load: deflection, bending moment and soil reaction p against its limit.', 'Figura 6. Respuesta no lineal frente a la lineal bajo la carga de servicio: deflexión, momento flector y reacción del suelo p frente a su límite.'));
+    var cu = a.cases.filter(function (c) { return c.id === 'U'; })[0] || a.cases[0];
+    if (cu && cu.lin) {
+      var lm = 0, i; for (i = 0; i < cu.lin.M.length; i++) lm = Math.max(lm, Math.abs(cu.lin.M[i]));
+      var rM = cu.py.Mmax / lm, rY = Math.abs(cu.py.yHead) / Math.abs(cu.lin.yHead);
+      P(L('Interpretation. At the governing load the nonlinear analysis gives a head deflection ' + tn(rY, 3) + ' times and a maximum moment ' + tn(rM, 3) + ' times the linear-spring values. ' + (rM > 1.05 ? 'The linear model understates the flexural demand: designing the shaft with the moments read from the linear springs would be unconservative.' : rM < 0.95 ? 'The linear model overstates the moment; the springs entered are softer than the soil response at this load level.' : 'The moment is practically insensitive to the nonlinearity at this load level.'),
+        'Interpretación. Bajo la carga gobernante el análisis no lineal da una deflexión en cabeza ' + tn(rY, 3) + ' veces y un momento máximo ' + tn(rM, 3) + ' veces los valores con resortes lineales. ' + (rM > 1.05 ? 'El modelo lineal subestima la demanda a flexión: dimensionar el fuste con los momentos leídos de los resortes lineales sería no conservador.' : rM < 0.95 ? 'El modelo lineal sobreestima el momento; los resortes ingresados son más blandos que la respuesta del suelo a este nivel de carga.' : 'El momento es prácticamente insensible a la no linealidad a este nivel de carga.')));
+    }
+    P(L('The secant stiffness table shows the equivalent $k_h$ (clay) or $n_h$ (sand) that the p–y curve actually delivers at the service load, against the value entered. A ratio far from 1 means that the spring constants handed to the structural model do not represent the soil at the load level of the analysis, and must be re-derived by the geotechnical engineer for that load (and re-derived for seismic or cyclic cases).',
+      'La tabla de rigidez secante muestra el $k_h$ (arcilla) o $n_h$ (arena) equivalente que realmente entrega la curva p–y a la carga de servicio, frente al valor ingresado. Una relación lejos de 1 indica que las constantes de resorte entregadas al modelo estructural no representan el suelo al nivel de carga del análisis y deben ser rederivadas por el geotecnista para esa carga (y rederivadas para casos sísmicos o cíclicos).'));
+  }
+
   /* ------------------------------------------------------------------ main */
   function render(w, ctx) {
     X = ctx; wrap = w; nEq = 0; nSec = 0;
@@ -451,25 +491,30 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
     figure(['ch_sy', 'ch_sm', 'ch_sv'], L('Figure 3. Service response under the allowable load: deflection y, bending moment M and shear V versus depth.', 'Figura 3. Respuesta en servicio bajo la carga admisible: deflexión y, momento M y cortante V versus profundidad.'));
     figure(['ch_ld'], L('Figure 4. Head load–deflection relation (linear elastic).', 'Figura 4. Relación carga–deflexión en la cabeza (lineal elástica).'));
 
-    /* 9. verification */
+    /* 9. nonlinear p-y */
+    S(L('Nonlinear p–y analysis (Matlock / Reese–API)', 'Análisis p–y no lineal (Matlock / Reese–API)'));
+    pyBlock();
+
+    /* 10. verification */
     S(L('Verification of the calculation engine', 'Verificación del motor de cálculo'));
     P(L('The implementation is checked against the worked example of Broms (1965) (SI units: $b=0.305$ m, $e=0.61$ m, $M_y=430$ kN·m, $c_u=47.9$ kPa; $\\gamma\'=8.64$ kN/m³, $\\phi\'=34^{\\circ}$) and against 216 parity cases between the Python reference and the JavaScript engine.',
       'La implementación se verifica con el ejemplo resuelto de Broms (1965) (unidades SI: $b=0.305$ m, $e=0.61$ m, $M_y=430$ kN·m, $c_u=47.9$ kPa; $\\gamma\'=8.64$ kN/m³, $\\phi\'=34^{\\circ}$) y con 216 casos de paridad entre la referencia en Python y el motor en JavaScript.'));
     table([L('Item', 'Ítem'), L('Article', 'Artículo'), L('Program', 'Programa'), L('Diff.', 'Dif.')],
       X.verifyRows().map(function (r) { var dd = (r[2] - r[1]) / r[1] * 100; return { cls: Math.abs(dd) <= 1 ? 'ok' : 'ng', cells: [r[0], tn(r[1], 4), tn(r[2], 4), (dd >= 0 ? '+' : '') + dd.toFixed(2) + '\\ \\%'] }; }).map(function (r) { return { cls: r.cls, cells: [r.cells[0], '$' + r.cells[1] + '$', '$' + r.cells[2] + '$', '$' + r.cells[3] + '$'] }; }), { left: false });
 
-    /* 10. limitations */
+    /* 11. limitations */
     S(L('Limitations and engineering judgment', 'Limitaciones y criterio de ingeniería'));
     bullets([
       L('Broms is a preliminary-design method. Final designs of laterally loaded foundations must be verified with p–y analysis (e.g. LPILE) as required by FHWA GEC-10 and AASHTO LRFD 10.7.', 'Broms es un método de diseño preliminar. El diseño final de cimentaciones cargadas lateralmente debe verificarse con análisis p–y (p. ej., LPILE) según FHWA GEC-10 y AASHTO LRFD 10.7.'),
       L('Homogeneous, single-layer soil. Layered profiles, groundwater changes, scour, slopes and soil–structure interaction of pile groups (p-multipliers) are not covered.', 'Suelo homogéneo de una sola capa. No cubre estratos, variación del nivel freático, socavación, taludes ni la interacción en grupos de pilotes (multiplicadores p).'),
       L('The factors FS, $\\phi_R$, $\\Omega_b$ and $\\phi_b$ are editable defaults for illustration; the engineer of record must select them according to the governing code, the quality of the subsurface data and the consequence of failure.', 'Los factores FS, $\\phi_R$, $\\Omega_b$ y $\\phi_b$ son valores editables ilustrativos; el ingeniero responsable debe seleccionarlos según la norma aplicable, la calidad de la información geotécnica y la consecuencia de la falla.'),
+      L('The p–y section assumes constant $EI$ (no cracking or plastic hinge), homogeneous soil and the Matlock soft-clay and Reese/API sand curves only; stiff-clay curves, layering and group effects require dedicated software (e.g. LPILE).', 'La sección p–y supone $EI$ constante (sin fisuración ni rótula plástica), suelo homogéneo y solo las curvas de Matlock (arcilla blanda) y Reese/API (arena); las curvas de arcilla rígida, los estratos y el efecto de grupo requieren software dedicado (p. ej. LPILE).'),
       L('Service deflections assume linear soil response and the stiffness entered ($k_h$, $n_h$) reduced by the factor $\\eta$; sustained and cyclic loading typically require $\\eta<1$.', 'Las deflexiones en servicio suponen respuesta lineal del suelo con la rigidez ingresada ($k_h$, $n_h$) reducida por el factor $\\eta$; las cargas sostenidas y cíclicas normalmente exigen $\\eta<1$.'),
       L('The shaft is assumed laterally braced by the soil; second-order ($P$–$\\Delta$) effects and axial buckling of the free length above grade are not evaluated.', 'Se supone el fuste soportado lateralmente por el suelo; no se evalúan efectos de segundo orden ($P$–$\\Delta$) ni el pandeo axial del tramo libre sobre el terreno.')
     ]);
     P(t('disclaimer'), 'disclaimer');
 
-    /* 11. references */
+    /* 12. references */
     S(L('References', 'Referencias'));
     var ul = X.h('ul', { class: 'refs' });
     ['ref1', 'ref2', 'ref3', 'ref4', 'ref5'].forEach(function (k) { ul.appendChild(X.h('li', { text: t(k) })); });
@@ -477,6 +522,10 @@ f&=\sqrt{\tfrac23}\sqrt{\frac{P_s}{K}}=${QU('len', cd.short.f)}\ ${ok(cd.short.v
       'Broms, B. B. (1964a). Lateral resistance of piles in cohesive soils. J. Soil Mech. Found. Div., ASCE, 90(SM2), 27–63.',
       'Broms, B. B. (1964b). Lateral resistance of piles in cohesionless soils. J. Soil Mech. Found. Div., ASCE, 90(SM3), 123–156.',
       'Broms, B. B. (1965). Design of laterally loaded piles. J. Soil Mech. Found. Div., ASCE, 91(SM3), 77–99.',
+      'Matlock, H. (1970). Correlations for design of laterally loaded piles in soft clay. Proc. 2nd Offshore Technology Conf., Houston, OTC 1204.',
+      'Reese, L. C., Cox, W. R., and Koop, F. D. (1974). Analysis of laterally loaded piles in sand. Proc. 6th Offshore Technology Conf., Houston, OTC 2080.',
+      'O\'Neill, M. W., and Murchison, J. M. (1983). An evaluation of p–y relationships in sands. Univ. of Houston, Report GT-DF02-83.',
+      'API RP 2GEO (2011). Geotechnical and Foundation Design Considerations. American Petroleum Institute.',
       'Matlock, H., and Reese, L. C. (1960). Generalized solutions for laterally loaded piles. J. Soil Mech. Found. Div., ASCE, 86(SM5), 63–91.',
       'Hetényi, M. (1946). Beams on Elastic Foundation. University of Michigan Press.',
       'Reese, L. C., and Van Impe, W. F. (2001). Single Piles and Pile Groups under Lateral Loading. Balkema.',

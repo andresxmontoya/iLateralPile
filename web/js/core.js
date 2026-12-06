@@ -530,7 +530,7 @@
         return y < 0 ? -p : p;
       };
       y0 = 0.01 * y50;              // cap on the initial (infinite) slope of the cube-root curve
-      return { pu: pu, p: f, y50: y50, y0: y0, k: function (y) { var a = Math.max(Math.abs(y), y0); return Math.abs(f(a)) / a; } };
+      return { pu: pu, pcap: pu, p: f, y50: y50, y0: y0, k: function (y) { var a = Math.max(Math.abs(y), y0); return Math.abs(f(a)) / a; } };
     }
     pu = sandPu(soil.gamma, soil.phi, b, zz);
     var A = soil.cyc ? 0.9 : Math.max(3 - 0.8 * zz / b, 0.9), kz = (soil.knh || 0) * zz;
@@ -538,7 +538,7 @@
       if (pu <= 0 || kz <= 0) return 0;
       return A * pu * Math.tanh(kz * y / (A * pu));
     };
-    return { pu: pu, p: f, y50: null, y0: 1e-9, k: function (y) {
+    return { pu: pu, pcap: A * pu, p: f, y50: null, y0: 1e-9, k: function (y) {
       if (pu <= 0 || kz <= 0) return 0;
       var a = Math.abs(y), x = kz * a / (A * pu);
       return x < 1e-6 ? kz : A * pu * Math.tanh(x) / a;
@@ -563,11 +563,11 @@
       }
     }
     var p = new Float64Array(N), pu = new Float64Array(N);
-    for (i = 0; i < N; i++) if (curves[i]) { p[i] = kn[i] * sol.y[i]; pu[i] = curves[i].pu; }
+    for (i = 0; i < N; i++) if (curves[i]) { p[i] = kn[i] * sol.y[i]; pu[i] = curves[i].pcap; }
     var mm = 0, im = np.na, vm = 0, rmax = 0;
     for (i = np.na; i < N; i++) {
       if (Math.abs(sol.M[i]) > mm) { mm = Math.abs(sol.M[i]); im = i; }
-      if (pu[i] > 0) rmax = Math.max(rmax, Math.abs(p[i]) / pu[i]);
+      if (pu[i] > 0 && z[i] >= o.b) rmax = Math.max(rmax, Math.abs(p[i]) / pu[i]);   // below one diameter: the wedge zone is always fully mobilised
     }
     return { z: z, y: sol.y, theta: sol.theta, M: sol.M, V: sol.V, p: p, pu: pu, kSec: kn, iGround: np.na, yHead: sol.y[0], yGround: sol.y[np.na],
       Mmax: mm, zMmax: z[im], ratioMax: rmax, converged: conv, iters: it + 1, curves: curves };

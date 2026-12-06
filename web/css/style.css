@@ -140,3 +140,4 @@ h4.rep-s2{font-size:13.5px;margin:16px 0 4px;color:var(--ink-2);break-after:avoi
 .grp{padding-top:10px}
 .grp legend{float:left;width:100%;padding:0 0 6px;margin:0 0 2px;border-bottom:1px solid var(--line)}
 .grp legend + *{clear:both}
+.tbl tr.sub th{background:var(--surface-2,#f1ede6);font-size:12px;text-transform:none}
